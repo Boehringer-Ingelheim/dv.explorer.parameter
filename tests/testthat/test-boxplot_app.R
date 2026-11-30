@@ -24,20 +24,11 @@ ID <- poc(
     CHART = tns(BP$ID$CHART),
     TABPANEL = tns(BP$ID$TAB_TABLES),
     TABLES = poc(
-      SINGLE = tns(BP$ID$TABLE_SINGLE_LISTING) %>% structure(tab = BP$MSG$LABEL$TABLE_LISTING),
-      LISTING = tns(BP$ID$TABLE_LISTING) %>% structure(tab = BP$MSG$LABEL$TABLE_LISTING),
-      COUNT = tns(BP$ID$TABLE_COUNT) %>%
-        structure(
-          tab = BP$MSG$LABEL$TABLE_COUNT
-        ),
-      SUMMARY = tns(BP$ID$TABLE_SUMMARY) %>%
-        structure(
-          tab = BP$MSG$LABEL$TABLE_SUMMARY
-        ),
-      SIGNIF = tns(BP$ID$TABLE_SIGNIFICANCE) %>%
-        structure(
-          tab = BP$MSG$LABEL$TABLE_SIGNIFICANCE
-        )
+      BP_LISTING = tns(BP$ID$TABLE_BP_LISTING) |> structure(tab = BP$MSG$LABEL$TABLE_BP_LISTING),
+      PT_LISTING = tns(BP$ID$TABLE_PT_LISTING) |> structure(tab = BP$MSG$LABEL$TABLE_PT_LISTING),
+      COUNT = tns(BP$ID$TABLE_COUNT) |> structure(tab = BP$MSG$LABEL$TABLE_COUNT),
+      SUMMARY = tns(BP$ID$TABLE_SUMMARY) |> structure(tab = BP$MSG$LABEL$TABLE_SUMMARY),
+      SIGNIF = tns(BP$ID$TABLE_SIGNIFICANCE) |> structure(tab = BP$MSG$LABEL$TABLE_SIGNIFICANCE)
     )
   )
 )
@@ -79,28 +70,33 @@ local({
   app$wait_for_idle()
 
   # set clicks
-  click <- readRDS(testthat::test_path("app", "data", "bp_click.rds"))
+  # OLD CODE: click <- readRDS(testthat::test_path("app", "data", "bp_click.rds"))
+  bp_selected <- "BOX||PARAM23||VISIT3||B||B||B"
+  pt_selected <- "7"
+  sel_input_id <- paste0(ID$OUTPUT$CHART, "_selected")
 
-  # single click
+  # boxplot click
   local({
     i <- 0
     table <- NULL
     while (length(table) != 1 && i < 10) {
-      app$set_inputs("not_ebas-click" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
+      # OLD CODE: app$set_inputs("not_ebas-click" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
+      app$set_inputs(!!!rlang(!!sel_input_id := bp_selected), allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$wait_for_idle()
-      table <- app$get_value(output = ID$OUTPUT$TABLES$LISTING)
+      table <- app$get_value(output = ID$OUTPUT$TABLES$TABLE_BP_LISTING)
       i <- i + 1
     }
   })
 
-  # double click
+  # individual point click
   local({
     i <- 0
     table <- NULL
     while (length(table) != 1 && i < 10) {
-      app$set_inputs("not_ebas-dclick" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
+      # OLD CODE: app$set_inputs("not_ebas-dclick" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
+      app$set_inputs(!!!rlang(!!sel_input_id := pt_selected), allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$wait_for_idle()
-      table <- app$get_value(output = ID$OUTPUT$TABLES$SINGLE)
+      table <- app$get_value(output = ID$OUTPUT$TABLES$TABLE_PT_LISTING)
       i <- i + 1
     }
   })
@@ -154,7 +150,7 @@ local({
     "listing table appears according to click" |>
       vdoc[["add_spec"]](c(specs$boxplot_module$data_listing, specs$boxplot_module$composition)),
     {
-      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_LISTING]]$render())[["x"]][["data"]]
+      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_BP_LISTING]]$render())[["x"]][["data"]]
       expect_identical(unique(as.character(listing[[CNT$CAT]])), "PARCAT2")
       expect_identical(unique(as.character(listing[[CNT$PAR]])), "PARAM23")
       expect_identical(unique(as.character(listing[[CNT$MAIN_GROUP]])), "B")
@@ -168,7 +164,7 @@ local({
     "single listing table appears according to double click" |>
       vdoc[["add_spec"]](c(specs$boxplot_module$single_listing, specs$boxplot_module$composition)),
     {
-      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_SINGLE_LISTING]]$render())[["x"]][["data"]]
+      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_PT_LISTING]]$render())[["x"]][["data"]]
       expect_identical(unique(as.character(listing[[CNT$SBJ]])), "7")
     }
   )
