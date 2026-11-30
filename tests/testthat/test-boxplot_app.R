@@ -81,7 +81,7 @@ local({
     table <- NULL
     while (length(table) != 1 && i < 10) {
       # OLD CODE: app$set_inputs("not_ebas-click" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
-      app$set_inputs(!!!rlang(!!sel_input_id := bp_selected), allow_no_input_binding_ = TRUE, wait_ = FALSE)
+      app$set_inputs(!!!rlang::list2(!!sel_input_id := bp_selected), allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$wait_for_idle()
       table <- app$get_value(output = ID$OUTPUT$TABLES$TABLE_BP_LISTING)
       i <- i + 1
