@@ -83,7 +83,7 @@ local({
       # OLD CODE: app$set_inputs("not_ebas-click" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$set_inputs(!!!rlang::list2(!!sel_input_id := bp_selected), allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$wait_for_idle()
-      table <- app$get_value(output = ID$OUTPUT$TABLES$TABLE_BP_LISTING)
+      table <- app$get_value(output = ID$OUTPUT$TABLES$BP_LISTING)
       i <- i + 1
     }
   })
@@ -96,7 +96,7 @@ local({
       # OLD CODE: app$set_inputs("not_ebas-dclick" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$set_inputs(!!!rlang(!!sel_input_id := pt_selected), allow_no_input_binding_ = TRUE, wait_ = FALSE)
       app$wait_for_idle()
-      table <- app$get_value(output = ID$OUTPUT$TABLES$TABLE_PT_LISTING)
+      table <- app$get_value(output = ID$OUTPUT$TABLES$PT_LISTING)
       i <- i + 1
     }
   })
