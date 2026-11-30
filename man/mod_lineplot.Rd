@@ -117,7 +117,7 @@ Default projection for the Y axis}
 
 Colors for the values of the main grouping variable, e.g. \code{c(Placebo = "#FF007F", "Low Dose" = "darkgreen")}.
 This mapping takes precedence over the built-in palette. Colors can be specified either as R color names
-or as HTML hex codes (#rrggbb or #rrggbbaa).}
+(as listed by \code{grDevices::colors()}) or as HTML hex codes (#rrggbb).}
 }
 \description{
 Display line plots of raw or summary data over time. Summaries include measures of central tendency

@@ -93,6 +93,18 @@ test_that(
   }
 )
 
+test_that("is_valid_color accepts R color names and #rrggbb hex codes only, like dv.papo", {
+  expect_true(all(is_valid_color(c("darkgreen", "#1A1A1A", "#ff007f"))))
+  expect_false(any(is_valid_color(c("#1A1A1A~", "notacolor", "DarkGreen", "#1A1A1A80", "#FFF", "transparent", NA))))
+})
+
+test_that("lineplot_server rejects invalid main_group_palette colors and names the offending entries", {
+  palette <- c(Placebo = "#1A1A1A~", Other = "darkgreen")
+  err <- expect_error(lineplot_server(id = "lp", bm_dataset = NULL, group_dataset = NULL, main_group_palette = palette))
+  expect_match(conditionMessage(err), 'Placebo = "#1A1A1A~"', fixed = TRUE)
+  expect_no_match(conditionMessage(err), "Other", fixed = TRUE)
+})
+
 # listings table
 
 test_that("lp_listings_table subsets a data frame based on the values of a one-rowed data frame", {

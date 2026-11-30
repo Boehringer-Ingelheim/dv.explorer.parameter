@@ -708,7 +708,7 @@ compute_overlap_of_ref_line_data <- function(ref_line_data) {
 #'
 #' Colors for the values of the main grouping variable, e.g. `c(Placebo = "#FF007F", "Low Dose" = "darkgreen")`.
 #' This mapping takes precedence over the built-in palette. Colors can be specified either as R color names
-#' or as HTML hex codes (#rrggbb or #rrggbbaa).
+#' (as listed by `grDevices::colors()`) or as HTML hex codes (#rrggbb).
 #'
 #' @keywords developers
 #'
@@ -770,6 +770,7 @@ lineplot_server <- function(id,
   checkmate::assert_choice(default_y_axis_projection, choices = c("Linear", "Logarithmic"))
   checkmate::assert_string(subjid_var, min.chars = 1, add = ac)
   checkmate::assert_character(main_group_palette, any.missing = FALSE, names = "unique", null.ok = TRUE, add = ac)
+  if (!all(is_valid_color(main_group_palette))) ac$push(invalid_color_msg("main_group_palette", main_group_palette))
 
   checkmate::reportAssertions(ac)
 
@@ -1904,14 +1905,21 @@ check_mod_lineplot <- function(
   )
 
   # Checks that API spec does not (yet?) capture
-  CM$assert(
+  palette_ok <- CM$assert(
     container = err,
     cond = checkmate::test_character(main_group_palette, any.missing = FALSE, names = "unique", null.ok = TRUE),
     msg = paste(
       "`main_group_palette` must be a vector of colors with unique names.",
-      "Colors can be R color names or HTML hex codes (#rrggbb or #rrggbbaa)."
+      "Colors can be R color names (as listed by `grDevices::colors()`) or HTML hex codes (#rrggbb)."
     )
   )
+  if (palette_ok) {
+    CM$assert(
+      container = err,
+      cond = all(is_valid_color(main_group_palette)),
+      msg = invalid_color_msg("main_group_palette", main_group_palette)
+    )
+  }
 
   if (OK[["subjid_var"]] && OK[["cat_var"]] && OK[["par_var"]] &&
       OK[["visit_vars"]] && OK[["cdisc_visit_vars"]] && OK[["anlfl_vars"]]) {
