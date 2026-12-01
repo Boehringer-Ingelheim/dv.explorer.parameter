@@ -272,33 +272,61 @@ local({
   df[[CNT$VAL]] <- seq_len(nrow(df))
 
   test_that("boxplot_chart produces a boxplot", {
-    vdiffr::expect_doppelganger(
-      "boxplot",
-      boxplot_chart(df, FALSE, FALSE, FALSE)
-    )
+    bp <- boxplot_chart(df, FALSE, FALSE, FALSE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "boxplot.svg")
+
+    # vdiffr::expect_doppelganger(
+    #   "boxplot",
+    #   boxplot_chart(df, FALSE, FALSE, FALSE)
+    # )
   })
 
   test_that("boxplot_chart produces a violinplot", {
-    vdiffr::expect_doppelganger(
-      "violin plot",
-      boxplot_chart(df, TRUE, FALSE, FALSE)
-    )
+    bp <- boxplot_chart(df, TRUE, FALSE, FALSE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "violin-plot.svg")
+
+    # vdiffr::expect_doppelganger(
+    #   "violin plot",
+    #   boxplot_chart(df, TRUE, FALSE, FALSE)
+    # )
   })
 
   test_that("boxplot_chart produces a boxplot with individual points", {
     set.seed(1)
-    vdiffr::expect_doppelganger(
-      "boxplot individual points",
-      boxplot_chart(df, FALSE, TRUE, FALSE)
-    )
+    # vdiffr::expect_doppelganger(
+    #   "boxplot individual points",
+    #   boxplot_chart(df, FALSE, TRUE, FALSE)
+    # )
+
+    bp <- boxplot_chart(df, FALSE, TRUE, FALSE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "boxplot-individual-points.svg")
   })
 
   test_that("boxplot_chart produces a boxplot with a log-projected Y axis", {
     set.seed(1)
-    vdiffr::expect_doppelganger(
-      "boxplot Y-axis log projection",
-      boxplot_chart(df, FALSE, FALSE, TRUE)
-    )
+    # vdiffr::expect_doppelganger(
+    #   "boxplot Y-axis log projection",
+    #   boxplot_chart(df, FALSE, FALSE, TRUE)
+    # )
+
+    bp <- boxplot_chart(df, FALSE, FALSE, TRUE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "boxplot-y-axis-log-projection.svg")
   })
 })
 
