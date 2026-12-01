@@ -25,8 +25,6 @@ BP <- poc( # nolint
     TABLE_SUMMARY = "table_summary",
     TABLE_SIGNIFICANCE = "table_significance",
     SEL_SUB_ID = "selected_subject_id",
-    CHART_CLICK = "click",
-    CHART_DCLICK = "dclick",
     STORE = "store"
   ),
   VAL = poc( # nolint
@@ -511,12 +509,6 @@ boxplot_server <- function(id,
     })
     inputs[[BP$ID$Y_PROJECTION_CHECK]] <- shiny::reactive({
       input[[BP$ID$Y_PROJECTION_CHECK]]
-    })
-    inputs[[BP$ID$CHART_CLICK]] <- shiny::reactive({
-      input[[BP$ID$CHART_CLICK]]
-    })
-    inputs[[BP$ID$CHART_DCLICK]] <- shiny::reactive({
-      input[[BP$ID$CHART_DCLICK]]
     })
 
     # Reactivity must be solved inside otherwise the function does not depend on the value
