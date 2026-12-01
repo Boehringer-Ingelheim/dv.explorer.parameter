@@ -103,6 +103,19 @@ ggplot_colors <- function(n, h = c(0, 360) + 15) {
   grDevices::hcl(h = (seq(h[1], h[2], length = n)), c = 100, l = 65)
 }
 
+# Same color rule as dv.papo: R color names (as listed by `grDevices::colors()`) or HTML hex codes (#rrggbb)
+is_valid_color <- function(x) x %in% grDevices::colors() | grepl("^#[0-9a-fA-F]{6}$", x)
+
+# Error message listing the entries of `x` rejected by `is_valid_color`
+invalid_color_msg <- function(var_name, x) {
+  bad <- x[!is_valid_color(x)]
+  labels <- if (is.null(names(bad))) "" else paste0(names(bad), " = ")
+  paste0(
+    "`", var_name, "` contains invalid colors: ", paste0(labels, '"', bad, '"', collapse = ", "), ". ",
+    "Colors must be R color names (as listed by `grDevices::colors()`) or HTML hex codes (#rrggbb)."
+  )
+}
+
 # string substitution (poor man's glue)
 # nolint ssub("substitute THIS and THAT", THIS="_this_", THAT="_that_")
 ssub <- function(s, ...) {
