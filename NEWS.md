@@ -1,8 +1,16 @@
-# dv.explorer.parameter 0.3.4-9000
+# dv.explorer.parameter 0.3.4-9002
 
 - boxplot:
     - Title data display updated to show variable labels rather than names.
     - Update interactivity to use {ggiraph} for hover-over text, selection and highlighting of boxplots and individual points.
+
+# dv.explorer.parameter 0.3.4-9001
+
+- lineplot: adds `main_group_palette` parameter to assign custom colors to main group values
+
+# dv.explorer.parameter 0.3.4-9000
+
+- [NOT USER-FACING] Expand "communication with papo" snippet to check switching to the papo tab
 
 # dv.explorer.parameter 0.3.4
 
