@@ -1,6 +1,8 @@
 # dv.explorer.parameter 0.3.4-9000
 
-- boxplot: Title data display updated to show variable labels rather than names.
+- boxplot:
+    - Title data display updated to show variable labels rather than names.
+    - Update interactivity to use {ggiraph} for hover-over text, selection and highlighting of boxplots and individual points.
 
 # dv.explorer.parameter 0.3.4
 
