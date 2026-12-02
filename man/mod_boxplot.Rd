@@ -82,7 +82,7 @@ Default values for the x-axis variable}
 
 \item{default_visit}{Deprecated. Use \code{default_x_axis_vals}.}
 
-\item{server_wrapper_func}{\verb{[function()]}
+\item{server_wrapper_func}{\verb{[function]}
 
 A function that will be applied to the server returned value. Its default value will work for the current cases.}
 

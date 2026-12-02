@@ -36,9 +36,9 @@ Values from \code{vis_col} to be subset}
 
 Columns to be subset and renamed.}
 
-\item{bm_ds, group_ds}{\code{data.frame}
+\item{bm_ds, group_ds}{\verb{[data.frame]}
 
-data frames to be used as inputs in \link{subset_bds_param} and \link{subset_adsl}}
+Data frames to be used as inputs to \code{subset_bds_param()} and \code{subset_adsl()}}
 
 \item{subj_col, par_col, cat_col, vis_col, anlfl_col}{\verb{[character(1)]}
 
@@ -46,9 +46,9 @@ Column for subject id, category, parameter, visit and analysis flag. All
 specified columns must be factors. Analysis flag is optional.}
 }
 \value{
-\verb{[data.frame()]}
+\verb{[data.frame]}
 
-The \verb{_group} columns depend on the names in \code{group_vect}\tabular{llllll}{
+The \verb{_group} columns depend on the names in \code{group_vect}:\tabular{llllll}{
    \code{subject_id} \tab \code{parameter} \tab \code{value} \tab \code{main_group} \tab \code{sub_group} \tab \code{page_group} \cr
    xx \tab xx \tab xx \tab xx \tab xx \tab xx \cr
 }

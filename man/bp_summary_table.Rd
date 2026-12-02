@@ -7,16 +7,12 @@
 bp_summary_table(ds, quantile_type)
 }
 \arguments{
-\item{ds}{\code{data.frame()}
-A data frame to perform the summary over.}
+\item{ds}{\verb{[data.frame()]} A data frame to perform the summary over.}
 
-\item{quantile_type}{\verb{[integer(1)]}
-
-Quantile algorithm type (an integer between 1 and 9).}
+\item{quantile_type}{\verb{[integer(1)]} Quantile algorithm type (an integer between 1 and 9).}
 }
 \value{
-\code{data.frame()}
-A data frame with the summary statistics.
+\verb{[data.frame()]} A data frame with the summary statistics.
 }
 \description{
 \itemize{
