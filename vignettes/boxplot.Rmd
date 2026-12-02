@@ -22,7 +22,7 @@ Walk-throughs for sample app creation using the module are also included
 to demonstrate the various module specific features.
 
 The `boxplot` module makes it possible to visualize a boxplot chart of parameters, and several tables with
-population listings, summary statistics and between group stat comparisons.
+population listings, summary statistics and between-group stat comparisons.
 
 
 
@@ -31,11 +31,12 @@ population listings, summary statistics and between group stat comparisons.
 
 # Features
 
-`boxplot` features the following plot and tables:
+`boxplot` features the following plots and tables:
 
 -   A set of boxplot/violin charts with different custom groupings and optionally showing the individual data points.
     The violin plot option can be restricted by the App Creator (see `allow_violin` below).
--   A table showing the population listing of the selected boxplot
+-   A table showing a data listing for a selected boxplot
+-   A table showing a data listing for the subject corresponding to a selected point
 -   A table showing the number of subjects per boxplot
 -   A table showing the number of subjects per boxplot and addition stats on the parameter value distribution
 -   A table containing a set of statistical tests comparing the mean parameter value between groups
@@ -44,15 +45,12 @@ It supports bookmarking.
 
 # Arguments for the module
 
-`dv.explorer.parameter::mod_boxplot()`
-module uses several arguments with the following being mandatory and
-the rest optional. As part of app creation, the app
-creator should specify the values for these arguments as applicable.
+`dv.explorer.parameter::mod_boxplot()` module uses several arguments with the following being mandatory and
+the rest optional. As part of app creation, the app creator should specify the values for these arguments as applicable.
 
 **Mandatory Arguments**
 
--   `module_id` : A unique identifier of type character for the module
-    in the app.
+-   `module_id` : A unique identifier of type character for the module in the app.
 
 -   `subjid_var`: A common column across all datasets that uniquely identify subjects. By default: "SUBJID"
 
@@ -61,9 +59,9 @@ creator should specify the values for these arguments as applicable.
      1 record per subject per parameter per analysis visit
 
     It expects, at least, the columns passed in the arguments,
-    `subjid_var`, `cat_var`, `par_var`, `value_vars` and `x_axis_vars`.    
+    `subjid_var`, `cat_var`, `par_var`, `value_vars` and `x_axis_vars`.
 
--  `group_dataset_name`: 
+-  `group_dataset_name`:
 
     It expects a dataset with an structure similar to https://www.cdisc.org/kb/examples/adam-subject-level-analysis-adsl-dataset-80283806 , one record per subject
     It expects to contain, at least, `subjid_var`
@@ -80,7 +78,7 @@ Refer to `dv.explorer.parameter::mod_boxplot()` for the complete list of argumen
 
 # Input menus
 
-  |  |  
+  |  |
 --|--|--
 ![](images/bp_param_menu.png) | ![](images/bp_group_menu.png) | ![](images/bp_other_menu.png)
 
@@ -96,15 +94,21 @@ This visualizations consists of a facetted boxplot plot based on the set of para
 
 # Tables
 
-## Population listing and single listing
+## Data listing for a selected boxplot
 
-A table containing a listing of the population of a single x-axis value selected by clicking, and a table containing a
-single subject selected by double clicking on an individual data point in the boxplot.
+A table containing a listing of data for a single selected boxplot. The boxplot is selected by clicking on it. The
+displayed columns include the subject identifier, category, parameter, x-axis value, parameter value, and optionally the
+grouping/sub-grouping/page-grouping variable values.
 
-The single subject table contains a drill down button that can be used to obtain more information about the subject.
-This setting requires additional configuration.
+Each of the subject identifiers in the listing is clickable and it allows exploring that participant in an additional module, for example `dv.papo`. This functionality requires additional configuration.
 
 ![](images/bp_listing_table.png)
+
+## Data listing for the subject corresponding to a selected point
+
+A table containing a listing of data for a single subject corresponding to a selected point. The point is selected by
+clicking on it when "Show individual points" option has been selected. The displayed columns are the same as those for
+the selected boxplot data listing described above.
 
 ## Count table
 
