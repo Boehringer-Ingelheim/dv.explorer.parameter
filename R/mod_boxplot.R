@@ -1784,8 +1784,7 @@ boxplot_chart <- function(
 #'
 #' @param ds `[data.frame]` A data frame from data_subset().
 #' @param sel `[character(1)]` A boxplot or subject selection.
-#' @param create_sbj_link `[logical(1)]` ...
-#' @param on_sbj_click `[function]` Function to invoke when a subject is clicked in the single subject listing.
+#' @param create_sbj_link `[logical(1)]` Should a subject link be created?
 #' @param sel_sbj_id `[character(1)]` A namespaced selected subject identifier.
 #'
 #' @return `[data.frame]` A subsetted data frame.
