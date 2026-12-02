@@ -24,7 +24,7 @@ BP <- poc( # nolint
     TABLE_COUNT = "table_count",
     TABLE_SUMMARY = "table_summary",
     TABLE_SIGNIFICANCE = "table_significance",
-    SEL_SUB_ID = "selected_subject_id",
+    SEL_SBJ_ID = "selected_subject_id",
     STORE = "store"
   ),
   VAL = poc( # nolint
@@ -735,6 +735,17 @@ boxplot_server <- function(id,
     selected_sbj <- shiny::reactiveVal(NULL)
     selected_box <- shiny::reactiveVal(NULL)
 
+    # Remove box selection when grouping changes
+    shiny::observeEvent({
+      l_inputs <- v_input_subset()
+      list(l_inputs[[BP$ID$MAIN_GRP]],
+           l_inputs[[BP$ID$SUB_GRP]],
+           l_inputs[[BP$ID$PAGE_GRP]],
+           l_inputs[[BP$ID$X_VAR]])
+    }, {
+      selected_box(NULL)
+    }, ignoreInit = TRUE)
+
     # Process point/box selection made on boxplot
     shiny::observeEvent(input[[sel_input_id]], {
       sel <- input[[sel_input_id]]
@@ -788,62 +799,13 @@ boxplot_server <- function(id,
     # Get rows from data corresponding to subject identifier of clicked point
     subject_df <- shiny::reactive({
       shiny::validate(shiny::need(selected_sbj(), BP$MSG$VALIDATE$CLICK_PT_LISTING))
-
-      sel <- selected_sbj()
-
-      df <- dplyr::filter(data_subset(), .data[[CNT$SBJ]] %in% sel)
-
-      # Style subject column as link
-      if (!is.null(on_sbj_click)) {
-        df[[CNT$SBJ]] <- sprintf(
-          paste(
-            "<a title=\"Click for subject details\" href=\"\"",
-            "onclick=\"Shiny.setInputValue('%s', '%s', {priority:'event'}); return false;\">%s</a>"
-          ),
-          session[["ns"]](BP$ID$SEL_SUB_ID),
-          df[[CNT$SBJ]],
-          df[[CNT$SBJ]]
-        )
-      }
-
-      df
+      bp_listings_table(data_subset(), selected_sbj(), !is.null(on_sbj_click), session[["ns"]](BP$ID$SEL_SBJ_ID))
     })
 
     # Get rows from data corresponding to clicked boxplot
     box_df <- shiny::reactive({
       shiny::validate(shiny::need(selected_box(), BP$MSG$VALIDATE$CLICK_BP_LISTING))
-
-      sel <- selected_box()
-
-      df <- data_subset()
-      df_names <- names(df)
-
-      subset_cols <- unlist(lapply(
-        c(CNT$PAR, CNT$VIS, CNT$MAIN_GROUP, CNT$SUB_GROUP, CNT$PAGE_GROUP),
-        \(x) if (x %in% df_names) x else NULL
-      ))
-
-      # Get the parts of the selection dropping the leading "BOX" string
-      sel_parts <- strsplit(sel, "||", fixed = TRUE)[[1]][-1]
-
-      for (i in seq_along(subset_cols)) {
-        df <- dplyr::filter(df, .data[[subset_cols[i]]] == sel_parts[i])
-      }
-
-      # Style subject column as link
-      if (!is.null(on_sbj_click)) {
-        df[[CNT$SBJ]] <- sprintf(
-          paste(
-            "<a title=\"Click for subject details\" href=\"\"",
-            "onclick=\"Shiny.setInputValue('%s', '%s', {priority:'event'}); return false;\">%s</a>"
-          ),
-          session[["ns"]](BP$ID$SEL_SUB_ID),
-          df[[CNT$SBJ]],
-          df[[CNT$SBJ]]
-        )
-      }
-
-      df
+      bp_listings_table(data_subset(), selected_box(), !is.null(on_sbj_click), session[["ns"]](BP$ID$SEL_SBJ_ID))
     })
 
     # Boxplot listing table ----
@@ -878,8 +840,8 @@ boxplot_server <- function(id,
 
     # Switch to receiver_id when a subject in listing is clicked
     if (!is.null(on_sbj_click)) {
-      shiny::observeEvent(input[[BP$ID$SEL_SUB_ID]], {
-        sbj_trigger(list(sbj = input[[BP$ID$SEL_SUB_ID]], n = sbj_trigger()$n + 1L))
+      shiny::observeEvent(input[[BP$ID$SEL_SBJ_ID]], {
+        sbj_trigger(list(sbj = input[[BP$ID$SEL_SBJ_ID]], n = sbj_trigger()$n + 1L))
         on_sbj_click()
       })
     }
@@ -1806,9 +1768,9 @@ boxplot_chart <- function(
       ggiraph::opts_sizing(rescale = FALSE),
       ggiraph::opts_hover(css = "stroke: blue; stroke-width: 1px; fill-opacity: 0.8;"),
       ggiraph::opts_selection(type = "multiple", css = "stroke: blue; stroke-width: 1px;",
-                              #selected = shiny::isolate(input[[sel_input_id]])),
                               selected = selected_data_ids),
-    ggiraph::opts_tooltip(css = "border:none; padding:0px;"),
+      ggiraph::opts_toolbar(hidden = c("lasso_select", "lasso_deselect")),
+      ggiraph::opts_tooltip(css = "border:none; padding:0px;"),
       ggiraph::opts_zoom(min = 0.5, max = 5)
     ),
     width = "100%",
@@ -1816,6 +1778,58 @@ boxplot_chart <- function(
   )
 
   return(p)
+}
+
+#' Further subset a data frame from data_subset() based on a boxplot or subject selection
+#'
+#' @param ds `[data.frame]` A data frame from data_subset().
+#' @param sel `[character(1)]` A boxplot or subject selection.
+#' @param create_sbj_link `[logical(1)]` ...
+#' @param on_sbj_click `[function]` Function to invoke when a subject is clicked in the single subject listing.
+#' @param sel_sbj_id `[character(1)]` A namespaced selected subject identifier.
+#'
+#' @return `[data.frame]` A subsetted data frame.
+#'
+#' @keywords boxplot, internal
+bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
+  ds_names <- names(ds)
+  ds_subset <- ds
+
+  # Get the parts of the selection
+  sel_parts <- strsplit(sel, "||", fixed = TRUE)[[1]]
+
+  if (sel_parts[1] == "BOX") {
+    # Case 1: Selection of boxplot ("BOX||<param>||<x-axis-val>||...")
+
+    # Drop the leading "BOX" string from the selected parts
+    sel_parts <- sel_parts[-1]
+
+    subset_cols <- c(CNT$PAR, CNT$VIS, CNT$MAIN_GROUP, CNT$SUB_GROUP, CNT$PAGE_GROUP) |>
+      intersect(ds_names)
+
+    for (i in seq_along(subset_cols)) {
+      ds_subset <- dplyr::filter(ds_subset, .data[[subset_cols[i]]] == sel_parts[i])
+    }
+
+  } else {
+    # Case 2: Selection of individual point ("<subject-id>")
+    ds_subset <- dplyr::filter(ds_subset, .data[[CNT$SBJ]] %in% sel)
+  }
+
+  # Style subject column as link
+  if (create_sbj_link) {
+    ds_subset[[CNT$SBJ]] <- sprintf(
+      paste(
+        "<a title=\"Click for subject details\" href=\"\"",
+        "onclick=\"Shiny.setInputValue('%s', '%s', {priority:'event'}); return false;\">%s</a>"
+      ),
+      sel_sbj_id,
+      ds_subset[[CNT$SBJ]],
+      ds_subset[[CNT$SBJ]]
+    )
+  }
+
+  ds_subset
 }
 
 #' Counts the number of rows grouped by all variables except ``r CNT$SBJ`` and ``r CNT$VAL``
