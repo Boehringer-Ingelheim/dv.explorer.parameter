@@ -1826,6 +1826,7 @@ bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
       ds_subset[[CNT$SBJ]],
       ds_subset[[CNT$SBJ]]
     )
+    ds_subset <- set_lbl(ds_subset, CNT$SBJ, get_lbl_robust(ds, CNT$SBJ))
   }
 
   ds_subset
