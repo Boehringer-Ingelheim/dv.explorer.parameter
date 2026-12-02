@@ -333,7 +333,8 @@ test_that("bp_listings_table subsets a data frame based on a selected subject/bo
   pt_actual <- bp_listings_table(df, "3", TRUE, "id")
   pt_expected <- df |>
     dplyr::filter(.data[[CNT$SBJ]] == "3") |>
-    dplyr::mutate(!!CNT$SBJ := .env$sbj_html)
+    dplyr::mutate(!!CNT$SBJ := .env$sbj_html) |>
+    set_lbl(CNT$SBJ, get_lbl_robust(df, CNT$SBJ))
   expect_equal(pt_actual, pt_expected)
 
   bp_actual <- bp_listings_table(df, "BOX||AST||V2||A", FALSE, NULL)
