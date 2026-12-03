@@ -113,7 +113,6 @@ mock_app_boxplot_mm_depr <- function(update_query_string = TRUE, anlfl_flags = F
 
   data <- test_data(anlfl_flags = anlfl_flags)
 
-
   if (anlfl_flags) {
     anlfl_vars <- c("ANLFL1", "ANLFL2")
   } else {
@@ -138,6 +137,59 @@ mock_app_boxplot_mm_depr <- function(update_query_string = TRUE, anlfl_flags = F
     ),
     filter_dataset_name = "adsl",
     filter_key = "SUBJID",
+    enableBookmarking = "url"
+  )
+}
+
+#' Mock mm boxplot app used to create images for vignette
+#' @keywords mock
+#' @export
+mock_app_boxplot_mm_vignette <- function() {
+  if (!requireNamespace("dv.manager")) stop("Install dv.manager")
+  if (!requireNamespace("pharmaverseadam")) stop("Install pharmaverseadam")
+
+  adlb <- pharmaverseadam::adlb |>
+    dplyr::filter(.data[["ABLFL"]] %in% "Y" | .data[["ANL01FL"]] %in% "Y",
+                  .data[["AVISIT"]] %in% c("Baseline", "Week 2", "Week 4", "Week 6", "Week 8", "Week 12", "Week 16", "Week 20", "Week 24"))
+
+  adsl <- pharmaverseadam::adsl
+
+  dv.manager::run_app(
+    data = list(dummy = list(bm = adlb, adsl = adsl)),
+    module_list = list(
+      Boxplot = mod_boxplot(
+        module_id = "boxplot",
+        bm_dataset_name = "bm",
+        group_dataset_name = "adsl",
+        cat_var = "PARCAT1",
+        par_var = "PARAM",
+        value_vars = c("AVAL"),
+        x_axis_vars = c("AVISIT", "VISIT"),
+        subjid_var = "USUBJID",
+        anlfl_vars = NULL,
+        default_cat = "CHEMISTRY",
+        default_par = "Albumin (g/L)",
+        default_x_axis_var = "AVISIT",
+        default_x_axis_vals = c("Week 2", "Week 4", "Week 6"),
+        default_value = "AVAL",
+        default_main_group = "TRT01P",
+        default_sub_group = "SEX",
+        default_page_group = "ETHNIC",
+        allow_pvalue = TRUE,
+        allow_violin = TRUE,
+        receiver_id = "papo"
+      ),
+      "Patient Profile" = dv.papo::mod_patient_profile(
+        module_id = "papo",
+        subject_level_dataset_name = "adsl",
+        subjid_var = "USUBJID",
+        sender_ids = c("boxplot"),
+        summary = list(vars = c("AGE", "SEX", "RACE", "ETHNIC", "ARM"),
+                       column_count = 1)
+      )
+    ),
+    filter_dataset_name = "adsl",
+    filter_key = "USUBJID",
     enableBookmarking = "url"
   )
 }
