@@ -4,9 +4,8 @@ specs <- list(
     composition = "
     is composed of:
         * Boxplot Chart
-        * Data Listing:
-            * Single Listing
-            * Group Listing
+        * Selected Boxplot Listing
+        * Selected Participant Listing
         * Data Count
         * Data Summary
         * Data Significance
@@ -17,11 +16,11 @@ specs <- list(
     violin_configurable = "
     The module shall support restricting the availability of the violin plot display option.
     ",
-    data_listing = "
-    The data listing shall contain a table containing the subjects of a given group.
+    selected_boxplot_listing = "
+    The selected boxplot listing shall contain a table of data corresponding to the subjects of a clicked boxplot.
     ",
-    single_listing = "
-    The single listing shall contain a table containing the details of a clicked subject.
+    selected_participant_listing = "
+    The selected participant listing shall contain a table of data corresponding to the subject of a clicked point.
     ",
     data_count = "
     The data count shall contain a table containing the count of subjects per parameter and grouping variable.

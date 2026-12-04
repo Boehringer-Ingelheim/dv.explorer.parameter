@@ -4,17 +4,23 @@
 \alias{boxplot_composed}
 \alias{bp_get_boxplot_output}
 \alias{bp_get_listings_output}
-\alias{bp_get_single_listings_output}
 \alias{bp_get_count_output}
 \alias{bp_get_summary_output}
 \alias{bp_get_significance_output}
 \title{Composes data selection and charting for boxplot}
 \usage{
-bp_get_boxplot_output(ds, violin, show_points, log_project_y, title_data)
+bp_get_boxplot_output(
+  ds,
+  violin,
+  show_points,
+  log_project_y,
+  title_data,
+  width_svg,
+  height_svg,
+  selected_data_ids
+)
 
-bp_get_listings_output(ds, closest_point)
-
-bp_get_single_listings_output(ds, closest_point, input_id)
+bp_get_listings_output(ds)
 
 bp_get_count_output(ds)
 
@@ -23,27 +29,21 @@ bp_get_summary_output(ds, quantile_type)
 bp_get_significance_output(ds)
 }
 \arguments{
-\item{ds}{\code{data.frame()}
+\item{ds}{\verb{[data.frame()]} A data.frame to be listed.}
 
-A dataframe as output by \link{bp_subset_data}}
+\item{violin}{\verb{[logical(1)]} Shows a violin plot instead of a boxplot.}
 
-\item{violin}{\code{logical(1)}
+\item{show_points}{\verb{[logical(1)]} Shows individual points in the boxplot chart.}
 
-Shows a violin plot instead of a boxplot}
+\item{title_data}{\verb{[list]} Shows a title summarising parameter values.}
 
-\item{show_points}{\code{logical(1)}
+\item{width_svg}{\verb{[numeric(1)]} The width of the graphics region in inches for defining the aspect ratio of the plot.}
 
-Shows individual points in the boxplot chart}
+\item{height_svg}{\verb{[numeric(1)]} The height of the graphics region in inches for defining the aspect ratio of the plot.}
 
-\item{title_data}{\code{list()}
+\item{selected_data_ids}{\verb{[character(0+)]} The data identifiers for selected elements of the boxplot.}
 
-Shows a title summarising parameter values.}
-
-\item{input_id}{Shiny ID for the single listing button}
-
-\item{quantile_type}{\verb{[integer(1)]}
-
-Quantile algorithm type (an integer between 1 and 9).}
+\item{quantile_type}{\verb{[integer(1)]} Quantile algorithm type (an integer between 1 and 9).}
 }
 \description{
 This is a set of \emph{glue} functions that in most cases follow the pattern

@@ -19,13 +19,12 @@ BP <- poc( # nolint
     Y_PROJECTION_CHECK = "y_projection_check",
     CHART = "chart",
     TAB_TABLES = "tab_tables",
-    TABLE_SINGLE_LISTING = "table_single_listing",
-    TABLE_LISTING = "table_listing",
+    TABLE_PT_LISTING = "table_pt_listing",
+    TABLE_BP_LISTING = "table_bp_listing",
     TABLE_COUNT = "table_count",
     TABLE_SUMMARY = "table_summary",
     TABLE_SIGNIFICANCE = "table_significance",
-    CHART_CLICK = "click",
-    CHART_DCLICK = "dclick",
+    SEL_SBJ_ID = "selected_subject_id",
     STORE = "store"
   ),
   VAL = poc( # nolint
@@ -49,8 +48,8 @@ BP <- poc( # nolint
       VIOLIN_CHECK = "Violin plot",
       SHOW_POINTS_CHECK = "Show individual points",
       Y_PROJECTION_CHECK = "Y-axis logarithmic projection",
-      TABLE_LISTING = "Data Listing",
-      TABLE_SINGLE_LISTING = "Single Listing",
+      TABLE_BP_LISTING = "Selected Boxplot Listing",
+      TABLE_PT_LISTING = "Selected Participant Listing",
       TABLE_COUNT = "Data Count",
       TABLE_SUMMARY = "Data Summary",
       TABLE_SIGNIFICANCE = "Data Significance",
@@ -72,8 +71,8 @@ BP <- poc( # nolint
       N_SUBJECT_EMPTY_RESPONSES = function(x) {
         paste(x, "subjects with empty responses!")
       },
-      CLICK_LISTING = "Click on a boxplot to see listing",
-      CLICK_DLISTING = "Double click on a point"
+      CLICK_BP_LISTING = "Click on a boxplot to see listing",
+      CLICK_PT_LISTING = "Click on a point to see listing"
     )
   )
 )
@@ -149,21 +148,20 @@ boxplot_UI <- function(id, allow_pvalue = TRUE, allow_violin = TRUE) { # nolint
   # Charts and tables ----
 
   chart <- shiny::div(
-    shiny::plotOutput(
-      outputId = ns(BP$ID$CHART), click = ns(BP$ID$CHART_CLICK),
-      dblclick = ns(BP$ID$CHART_DCLICK), height = "100%"
-    ),
-    style = "height:70vh"
+    style = "height:70vh",
+    gdtools::liberationsansHtmlDependency(),
+    ggiraph::girafeOutput(outputId = ns(BP$ID$CHART), width = "100%", height = "100%")
   )
 
   tables <- shiny::tabsetPanel(
     id = ns(BP$ID$TAB_TABLES),
     shiny::tabPanel(
-      BP$MSG$LABEL$TABLE_LISTING,
-      shiny::h3(BP$MSG$LABEL$TABLE_SINGLE_LISTING),
-      DT::DTOutput(ns(BP$ID$TABLE_SINGLE_LISTING)),
-      shiny::h3(BP$MSG$LABEL$TABLE_LISTING),
-      DT::DTOutput(ns(BP$ID$TABLE_LISTING))
+      BP$MSG$LABEL$TABLE_BP_LISTING,
+      DT::DTOutput(ns(BP$ID$TABLE_BP_LISTING))
+    ),
+    shiny::tabPanel(
+      BP$MSG$LABEL$TABLE_PT_LISTING,
+      DT::DTOutput(ns(BP$ID$TABLE_PT_LISTING))
     ),
     shiny::tabPanel(
       BP$MSG$LABEL$TABLE_COUNT,
@@ -301,8 +299,7 @@ boxplot_server <- function(id,
                            default_main_group = NULL,
                            default_sub_group = NULL,
                            default_page_group = NULL,
-                           on_sbj_click = function(x) {
-                           }) {
+                           on_sbj_click = function(x) NULL) {
   # All these are covered by check_mod_boxplot_auto
   ac <- checkmate::makeAssertCollection()
   # id assert ---- It goes on its own as id is used to provide context to the other assertions
@@ -343,6 +340,9 @@ boxplot_server <- function(id,
   module <- function(input, output, session) {
     # sessions ----
     ns <- session[["ns"]]
+
+    # Ensure font "Liberation Sans" is registered, so it can be used by {{ggiraph}}
+    gdtools::register_liberationsans()
 
     # dataset validation ----
 
@@ -507,12 +507,6 @@ boxplot_server <- function(id,
     inputs[[BP$ID$Y_PROJECTION_CHECK]] <- shiny::reactive({
       input[[BP$ID$Y_PROJECTION_CHECK]]
     })
-    inputs[[BP$ID$CHART_CLICK]] <- shiny::reactive({
-      input[[BP$ID$CHART_CLICK]]
-    })
-    inputs[[BP$ID$CHART_DCLICK]] <- shiny::reactive({
-      input[[BP$ID$CHART_DCLICK]]
-    })
 
     # Reactivity must be solved inside otherwise the function does not depend on the value
     sv_not_empty <- function(input, ..., msg) {
@@ -642,14 +636,6 @@ boxplot_server <- function(id,
     ) |>
       shiny::debounce(BP$VAL$SUBSET_DEBOUNCE_TIME)
 
-    v_input_closest_to_click <- shiny::reactive({
-      bp_get_closest_single_click(data_subset(), inputs[[BP$ID$CHART_CLICK]]())
-    })
-
-    v_input_closest_to_dclick <- shiny::reactive({
-      bp_get_closest_double_click(data_subset(), inputs[[BP$ID$CHART_DCLICK]]())
-    })
-
     # data reactives
     data_subset <- shiny::reactive({
       # Reactive is resolved first as nested reactives do no "react"
@@ -681,30 +667,52 @@ boxplot_server <- function(id,
 
     bp_title_data <- shiny::reactive({
       l_inputs <- v_input_subset()
-      list(
-        par = l_inputs[[BP$ID$PAR]][["par"]],
-        par_value = l_inputs[[BP$ID$PAR_VALUE]],
-        x_axis_var = l_inputs[[BP$ID$X_VAR]],
-        main_grp = l_inputs[[BP$ID$MAIN_GRP]],
-        sub_grp = l_inputs[[BP$ID$SUB_GRP]],
-        page_grp = l_inputs[[BP$ID$PAGE_GRP]]
+      c(
+        list(
+          par = paste(l_inputs[[BP$ID$PAR]][["par"]], collapse = ", "),
+          par_value = get_lbl_robust(v_bm_dataset(), l_inputs[[BP$ID$PAR_VALUE]]),
+          x_axis_var = get_lbl_robust(v_bm_dataset(), l_inputs[[BP$ID$X_VAR]])
+        ),
+        lapply(list(
+          main_grp = l_inputs[[BP$ID$MAIN_GRP]],
+          sub_grp = l_inputs[[BP$ID$SUB_GRP]],
+          page_grp = l_inputs[[BP$ID$PAGE_GRP]]
+        ), \(x) if (x == "None") x else get_lbl_robust(v_group_dataset(), x))
       )
     })
+
+    # Define the girafe selection input ID
+    sel_input_id <- paste0(BP$ID$CHART, "_selected")
 
     # List of output arguments
     output_arguments <- list()
 
     # box plot ----
     output_arguments[[BP$ID$CHART]] <- list(arguments = list(), render = NA)
-    output_arguments[[BP$ID$CHART]][["arguments"]] <- shiny::reactive(
+    output_arguments[[BP$ID$CHART]][["arguments"]] <- shiny::reactive({
+      # Read the container's current pixel dimensions from Shiny
+      width_px <- session$clientData[[paste0("output_", ns(BP$ID$CHART), "_width")]]
+      height_px <- session$clientData[[paste0("output_", ns(BP$ID$CHART), "_height")]]
+
+      # Safe fallbacks for initial load
+      if (is.null(width_px)) width_px <- 800
+      if (is.null(height_px)) height_px <- 600
+
+      # Convert pixels to inches for ggplot's device dimensions (approx 96 DPI)
+      width_svg <- width_px / 96
+      height_svg <- height_px / 96
+
       list(
         ds = data_subset(),
         violin = inputs[[BP$ID$VIOLIN_CHECK]](),
         show_points = inputs[[BP$ID$SHOW_POINTS_CHECK]](),
         log_project_y = inputs[[BP$ID$Y_PROJECTION_CHECK]](),
-        title_data = bp_title_data()
+        title_data = bp_title_data(),
+        width_svg = width_svg,
+        height_svg = height_svg,
+        selected_data_ids = shiny::isolate(input[[sel_input_id]])
       )
-    )
+    })
 
     if (is_shiny_test_mode()) {
       output_arguments[[BP$ID$CHART]][["render"]] <- shiny::reactive(
@@ -712,48 +720,128 @@ boxplot_server <- function(id,
       )
     }
 
-    output[[BP$ID$CHART]] <- shiny::renderPlot({
+    output[[BP$ID$CHART]] <- ggiraph::renderGirafe({
       do.call(bp_get_boxplot_output, output_arguments[[BP$ID$CHART]][["arguments"]]())
     })
 
-    # listings table ----
-    output_arguments[[BP$ID$TABLE_LISTING]] <- list(arguments = list(), render = NA)
-    output_arguments[[BP$ID$TABLE_LISTING]][["arguments"]] <- shiny::reactive(
-      list(
-        closest_point = v_input_closest_to_click(),
-        ds = data_subset()
-      )
-    )
+    # Trigger when subject clicked in listing, with incremental count to
+    # ensure reaction when same subject clicked twice in a row.
+    sbj_trigger <- shiny::reactiveVal(list(sbj = NULL, n = 0L))
+
+    # Save last selected subject and box
+    selected_sbj <- shiny::reactiveVal(NULL)
+    selected_box <- shiny::reactiveVal(NULL)
+
+    # Remove box selection when grouping changes
+    shiny::observeEvent({
+      l_inputs <- v_input_subset()
+      list(l_inputs[[BP$ID$MAIN_GRP]],
+           l_inputs[[BP$ID$SUB_GRP]],
+           l_inputs[[BP$ID$PAGE_GRP]],
+           l_inputs[[BP$ID$X_VAR]])
+    }, {
+      selected_box(NULL)
+    }, ignoreInit = TRUE)
+
+    # Process point/box selection made on boxplot
+    shiny::observeEvent(input[[sel_input_id]], {
+      sel <- input[[sel_input_id]]
+
+      # If there is a single selection which is then deselected, clear the
+      # reactive values that drive the rendering of the associated listings.
+      if (is.null(sel)) {
+        selected_sbj(NULL)
+        selected_box(NULL)
+      }
+
+      shiny::req(sel)
+
+      # Deal with latest selection or deselection
+      latest <- utils::tail(sel, 1)
+      if (startsWith(latest, "BOX||")) {
+        if (is.null(selected_box()) || latest != selected_box()) {
+          selected_box(latest)
+          shiny::updateTabsetPanel(
+            session = session,
+            inputId = BP$ID$TAB_TABLES,
+            selected = BP$MSG$LABEL$TABLE_BP_LISTING
+          )
+        }
+        kept_point <- sel[!startsWith(sel, "BOX||")]
+        updated_sel <- c(kept_point, latest)
+        if (length(kept_point) == 0) selected_sbj(NULL)
+      } else {
+        if (is.null(selected_sbj()) || latest != selected_sbj()) {
+          selected_sbj(latest)
+          shiny::updateTabsetPanel(
+            session = session,
+            inputId = BP$ID$TAB_TABLES,
+            selected = BP$MSG$LABEL$TABLE_PT_LISTING
+          )
+        }
+        kept_box <- sel[startsWith(sel, "BOX||")]
+        updated_sel <- c(kept_box, latest)
+        if (length(kept_box) == 0) selected_box(NULL)
+      }
+
+      # Push the updated selections back to girafe object
+      if (!identical(updated_sel, sel)) {
+        session$sendCustomMessage(
+          type = paste0(session$ns(BP$ID$CHART), "_set"),
+          message = updated_sel
+        )
+      }
+    }, ignoreNULL = FALSE)
+
+    # Get rows from data corresponding to subject identifier of clicked point
+    subject_df <- shiny::reactive({
+      shiny::validate(shiny::need(selected_sbj(), BP$MSG$VALIDATE$CLICK_PT_LISTING))
+      bp_listings_table(data_subset(), selected_sbj(), !is.null(on_sbj_click), session[["ns"]](BP$ID$SEL_SBJ_ID))
+    })
+
+    # Get rows from data corresponding to clicked boxplot
+    box_df <- shiny::reactive({
+      shiny::validate(shiny::need(selected_box(), BP$MSG$VALIDATE$CLICK_BP_LISTING))
+      bp_listings_table(data_subset(), selected_box(), !is.null(on_sbj_click), session[["ns"]](BP$ID$SEL_SBJ_ID))
+    })
+
+    # Boxplot listing table ----
+
+    output_arguments[[BP$ID$TABLE_BP_LISTING]] <- list(arguments = list(), render = NA)
+    output_arguments[[BP$ID$TABLE_BP_LISTING]][["arguments"]] <- shiny::reactive(list(ds = box_df()))
 
     if (is_shiny_test_mode()) {
-      output_arguments[[BP$ID$TABLE_LISTING]][["render"]] <- shiny::reactive({
-        do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_LISTING]][["arguments"]]())
+      output_arguments[[BP$ID$TABLE_BP_LISTING]][["render"]] <- shiny::reactive({
+        do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_BP_LISTING]][["arguments"]]())
       })
     }
 
-    output[[BP$ID$TABLE_LISTING]] <- DT::renderDT({
-      do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_LISTING]][["arguments"]]())
+    output[[BP$ID$TABLE_BP_LISTING]] <- DT::renderDT({
+      do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_BP_LISTING]][["arguments"]]())
     })
 
-    # single listings table ----
-    output_arguments[[BP$ID$TABLE_SINGLE_LISTING]] <- list(arguments = list(), render = NA)
-    output_arguments[[BP$ID$TABLE_SINGLE_LISTING]][["arguments"]] <- shiny::reactive(
-      list(
-        closest_point = v_input_closest_to_dclick(),
-        ds = data_subset(),
-        input_id = session[["ns"]]("BOTON")
-      )
-    )
+    # Participant listing table ----
+
+    output_arguments[[BP$ID$TABLE_PT_LISTING]] <- list(arguments = list(), render = NA)
+    output_arguments[[BP$ID$TABLE_PT_LISTING]][["arguments"]] <- shiny::reactive(list(ds = subject_df()))
 
     if (is_shiny_test_mode()) {
-      output_arguments[[BP$ID$TABLE_SINGLE_LISTING]][["render"]] <- shiny::reactive(
-        do.call(bp_get_single_listings_output, output_arguments[[BP$ID$TABLE_SINGLE_LISTING]][["arguments"]]())
-      )
+      output_arguments[[BP$ID$TABLE_PT_LISTING]][["render"]] <- shiny::reactive({
+        do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_PT_LISTING]][["arguments"]]())
+      })
     }
 
-    output[[BP$ID$TABLE_SINGLE_LISTING]] <- DT::renderDT({
-      do.call(bp_get_single_listings_output, output_arguments[[BP$ID$TABLE_SINGLE_LISTING]][["arguments"]]())
+    output[[BP$ID$TABLE_PT_LISTING]] <- DT::renderDT({
+      do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_PT_LISTING]][["arguments"]]())
     })
+
+    # Switch to receiver_id when a subject in listing is clicked
+    if (!is.null(on_sbj_click)) {
+      shiny::observeEvent(input[[BP$ID$SEL_SBJ_ID]], {
+        sbj_trigger(list(sbj = input[[BP$ID$SEL_SBJ_ID]], n = sbj_trigger()$n + 1L))
+        on_sbj_click()
+      })
+    }
 
     # count table
     output_arguments[[BP$ID$TABLE_COUNT]] <- list(arguments = list(), render = NA)
@@ -859,21 +947,14 @@ boxplot_server <- function(id,
       output_arguments = output_arguments
     )
 
-    # return
-
-    shiny::observe({
-      shiny::req(!is.null(input[["BOTON"]]))
-      on_sbj_click()
-    })
+    # Shiny module server function - return selected subject ----
 
     res <- shiny::reactive({
-      shiny::req(!is.null(input[["BOTON"]]))
-      input[["BOTON"]]
+      sbj_trigger()$sbj
     })
 
     return(res)
   }
-
 
   shiny::moduleServer(id, module)
 }
@@ -901,7 +982,7 @@ boxplot_server <- function(id,
 #'
 #' Deprecated. Use `default_x_axis_vals`.
 #'
-#' @param server_wrapper_func `[function()]`
+#' @param server_wrapper_func `[function]`
 #'
 #' A function that will be applied to the server returned value. Its default value will work for the current cases.
 #'
@@ -1321,19 +1402,17 @@ check_mod_boxplot <- function(
 #' - If `bm_ds` and `grp_ds` share column names, apart from `subj_col`, after internal renaming has occured
 #' - If the returned dataset has 0 rows
 #'
-#' @param bm_ds,group_ds `data.frame`
+#' @param bm_ds,group_ds `[data.frame]`
 #'
-#' data frames to be used as inputs in [subset_bds_param] and [subset_adsl]
+#' Data frames to be used as inputs to `subset_bds_param()` and `subset_adsl()`
 #'
 #' @inheritParams subset_bds_param
 #'
 #' @inheritParams subset_adsl
 #'
-#' @returns
+#' @return `[data.frame]`
 #'
-#' `[data.frame()]`
-#'
-#' The `_group` columns depend on the names in `group_vect`
+#' The `_group` columns depend on the names in `group_vect`:
 #'
 #' | ``r CNT$SBJ`` | ``r CNT$PAR`` | ``r CNT$VAL`` |``r CNT$MAIN_GROUP`` |``r CNT$SUB_GROUP`` | ``r CNT$PAGE_GROUP`` |
 #' | -- | -- | -- | -- | -- | -- |
@@ -1418,7 +1497,7 @@ bp_subset_data <- function(cat,
 
 # Chart functions
 
-#' ggplot for a set of faceted boxplots
+#' Interactive ggplot/ggirafe for a set of faceted boxplots
 #'
 #' The chart consists of a faceted set of boxplots for biomarker data
 #'
@@ -1436,119 +1515,223 @@ bp_subset_data <- function(cat,
 #'   - ``r CNT$SUB_GROUP`` is coded as 1st level column facets
 #'   - ``r CNT$PAGE_GROUP`` is coded as 2nd level row facets
 #'
-#' @param ds `data.frame()`
-#'
-#' A dataframe as output by [bp_subset_data]
-#'
-#' @param violin `logical(1)`
-#'
-#' Shows a violin plot instead of a boxplot
-#'
-#' @param show_points `logical(1)`
-#'
-#' Shows individual points in the boxplot chart
-#'
-#' @param title_data `list()`
-#'
-#' Shows a title summarising parameter values.
+#' @param ds `[data.frame]` A data frame as output by `bp_subset_data()`.
+#' @param violin `[logical(1)]` Shows a violin plot instead of a boxplot.
+#' @param show_points `[logical(1)]` Shows individual points in the boxplot chart.
+#' @param title_data `[list]` Shows a title summarising parameter values.
+#' @param width_svg `[numeric(1)]` The width of the graphics region in inches for defining the aspect ratio of the plot.
+#' @param height_svg `[numeric(1)]` The height of the graphics region in inches for defining the aspect ratio of the plot.
+#' @param selected_data_ids `[character(0+)]` The data identifiers for selected elements of the boxplot.
 #'
 #' @name boxplot_chart
 #'
-#' @return
-#'
-#' A ggplot chart
+#' @return An interactive ggplot/ggirafe chart.
 #'
 #' @keywords internal
 #'
-boxplot_chart <- function(ds, violin, show_points, log_project_y, title_data = NULL) {
+boxplot_chart <- function(
+    ds,
+    violin,
+    show_points,
+    log_project_y,
+    title_data = NULL,
+    width_svg = NULL,
+    height_svg = NULL,
+    selected_data_ids = character(0L)
+) {
+
   is_main_grouped <- CNT$MAIN_GROUP %in% names(ds)
   is_sub_grouped <- CNT$SUB_GROUP %in% names(ds)
   is_page_grouped <- CNT$PAGE_GROUP %in% names(ds)
 
-  # Define aes
+  # Define aesthetics ----
 
-  if (is_main_grouped) {
-
-    aes <- ggplot2::aes(
+  aes <- if (is_main_grouped) {
+    ggplot2::aes(
       x = .data[[CNT$VIS]],
       y = .data[[CNT$VAL]],
       color = .data[[CNT$MAIN_GROUP]]
     )
+  } else {
+    ggplot2::aes(
+      x = .data[[CNT$VIS]],
+      y = .data[[CNT$VAL]]
+    )
+  }
 
-    labs <- ggplot2::labs(
+  # Define labels ----
+
+  labs <- if (is_main_grouped) {
+    ggplot2::labs(
       x = get_lbl_robust(ds, CNT$VIS),
       y = get_lbl_robust(ds, CNT$VAL),
       color = get_lbl_robust(ds, CNT$MAIN_GROUP)
     )
-
   } else {
-
-    aes <- ggplot2::aes(
-      x = .data[[CNT$VIS]],
-      y = .data[[CNT$VAL]]
-    )
-
-    labs <- ggplot2::labs(
+    ggplot2::labs(
       x = get_lbl_robust(ds, CNT$VIS),
       y = get_lbl_robust(ds, CNT$VAL)
     )
   }
 
-  # Define grid
+  # Define grid ----
 
   cols <- c(
     if (is_sub_grouped) ggplot2::vars(.data[[CNT$SUB_GROUP]])
   )
 
   rows <- if (is_page_grouped) {
-    ggplot2::vars(.data[[CNT$PAR]],
-                  .data[[CNT$PAGE_GROUP]]
-    )
+    ggplot2::vars(.data[[CNT$PAR]], .data[[CNT$PAGE_GROUP]])
   } else {
     ggplot2::vars(.data[[CNT$PAR]])
   }
+
+  # Tooltip preparation ----
+
+  if (is_main_grouped) {
+
+    # Create a color vector named with the arms based on the default ggplot2 hex colors
+    fill_color_map <- local({
+      grp_vals <- sort(unique(ds[[CNT$MAIN_GROUP]]))
+      palette_colors <- scales::hue_pal()(length(grp_vals))
+
+      stats::setNames(palette_colors, grp_vals)
+    })
+
+    text_color_map <- local({
+      fill_rgb_matrix <- grDevices::col2rgb(fill_color_map)
+
+      # W3C formula for relative luminance
+      # Multiply the RGB channels by their perceived brightness weights
+      luminance <- (0.299 * fill_rgb_matrix[1, ]) +
+        (0.587 * fill_rgb_matrix[2, ]) +
+        (0.114 * fill_rgb_matrix[3, ])
+
+      names(luminance) <- names(fill_color_map)
+
+      # If luminance is high (> 150-186 range), background is light -> use black text
+      # If luminance is low, background is dark -> use white text
+      ifelse(luminance > 160, "black", "white")
+    })
+
+  }
+
+  tooltip_init <- if (is_main_grouped) {
+     paste0(
+      "<div style='background-color:", fill_color_map[as.character(ds[[CNT$MAIN_GROUP]])],
+      "; color:", text_color_map[as.character(ds[[CNT$MAIN_GROUP]])],
+      "; border:1px solid ", text_color_map[as.character(ds[[CNT$MAIN_GROUP]])]
+    )
+  } else {
+    paste0(
+      "<div style='background-color:grey",
+      "; color:white",
+      "; border:1px solid white"
+    )
+  }
+
+  pt_tooltip <- paste0(
+    tooltip_init,
+    "; padding:2px;'>",
+    "Subject: ", ds[[CNT$SBJ]],
+    sprintf("<br>%s: %.3f", title_data$par_value, ds[[CNT$VAL]]),
+    "<br>(Click to see participant listing)</div>"
+  )
+
+  bp_tooltip <- paste0(
+    tooltip_init,
+    "; padding:2px;'>",
+    "Parameter: ", ds[[CNT$PAR]],
+    "<br>X-axis value: ", ds[[CNT$VIS]]
+  )
+
+  if (is_main_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Group: ", ds[[CNT$MAIN_GROUP]])
+  if (is_sub_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Subroup: ", ds[[CNT$SUB_GROUP]])
+  if (is_page_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Page group: ", ds[[CNT$PAGE_GROUP]])
+
+  bp_tooltip <- paste0(
+    bp_tooltip,
+    "<br>(Click to see boxplot listing)</div>"
+  )
+
+  # Create the plot ----
 
   p <- ggplot2::ggplot(
     data = ds,
     mapping = aes
   )
-    dodge_width <- 0.9
-    dodge <- ggplot2::position_dodge(width = dodge_width)
 
-    if (violin) {
-      p <- p +
-        ggplot2::geom_violin(trim = FALSE, drop = FALSE, position = dodge) +
-        ggplot2::geom_boxplot(
-          width = 0.1,
-          outlier.shape = if (show_points) NA else 19,
-          position = dodge
-        )
+  dodge_width <- 0.9
+  dodge <- ggplot2::position_dodge(width = dodge_width)
+
+  boxplot_data_id <- paste0("BOX||", ds[[CNT$PAR]], "||", ds[[CNT$VIS]])
+  if (is_main_grouped) boxplot_data_id <- paste0(boxplot_data_id, "||", ds[[CNT$MAIN_GROUP]])
+  if (is_sub_grouped) boxplot_data_id <- paste0(boxplot_data_id, "||", ds[[CNT$SUB_GROUP]])
+  if (is_page_grouped) boxplot_data_id <- paste0(boxplot_data_id, "||", ds[[CNT$PAGE_GROUP]])
+  boxplot_aes <- ggplot2::aes(data_id = boxplot_data_id,
+                              tooltip = bp_tooltip)
+  if (violin) {
+    p <- p +
+      ggplot2::geom_violin(trim = FALSE, drop = FALSE, position = dodge) +
+      ggiraph::geom_boxplot_interactive(
+        boxplot_aes,
+        width = 0.1,
+        outlier.shape = if (show_points) NA else 19,
+        position = dodge
+      )
+  } else {
+    p <- p + ggiraph::geom_boxplot_interactive(
+      boxplot_aes,
+      outlier.shape = if (show_points) NA else 19,
+      position = dodge,
+      linewidth = 0.4
+    )
+  }
+
+  if (show_points) {
+    point_pos <- if (is_main_grouped) {
+      ggplot2::position_jitterdodge(
+        jitter.width = 0.4,
+        jitter.height = 0,
+        dodge.width = dodge_width
+      )
     } else {
-      p <- p + ggplot2::geom_boxplot(outlier.shape = if (show_points) NA else 19, position = dodge)
+      ggplot2::position_jitter(width = 0.2, height = 0)
     }
 
-    if (show_points) {
-      point_pos <- if (is_main_grouped) {
-        ggplot2::position_jitterdodge(
-          jitter.width = 0.2,
-          jitter.height = 0,
-          dodge.width = dodge_width
-        )
-      } else {
-        ggplot2::position_jitter(width = 0.2, height = 0)
-      }
-      p <- p + ggplot2::geom_point(position = point_pos)
+    if (is_main_grouped) {
+      points_aes <- ggplot2::aes(
+        tooltip = pt_tooltip,
+        data_id = .data[[CNT$SBJ]],
+        group = interaction(.data[[CNT$VIS]], .data[[CNT$MAIN_GROUP]])
+      )
+      p <- p + ggiraph::geom_point_interactive(
+        points_aes,
+        position = point_pos,
+        size = 1
+      )
+    } else {
+      points_aes <- ggplot2::aes(
+        tooltip = pt_tooltip,
+        data_id = .data[[CNT$SBJ]]
+      )
+      p <- p + ggiraph::geom_point_interactive(
+        points_aes,
+        color = "salmon",
+        position = point_pos,
+        size = 1
+      )
     }
+  }
 
-  title_text <- sprintf(
-    "Parameter = %s\nValue = %s\nX-axis = %s\n",
-    title_data$par, title_data$par_value,  title_data$x_axis_var
-  )
-
-  group_text <- sprintf(
-    "Main group = %s\nSub group = %s\nPage group = %s",
-    title_data$main_grp, title_data$sub_grp, title_data$page_grp
-  )
+  title_text <- sprintf("Boxplot of %s by %s", title_data$par, title_data$x_axis_var)
+  group_by <- c(title_data$main_grp, title_data$sub_grp, title_data$page_grp)
+  group_by <- group_by[!group_by %in% "None"]
+  group_text <- if (length(group_by) > 0) {
+    sprintf("grouped by %s", paste(group_by, collapse = ", "))
+  } else {
+    NULL
+  }
 
   p <- p +
     ggplot2::facet_grid(
@@ -1557,7 +1740,9 @@ boxplot_chart <- function(ds, violin, show_points, log_project_y, title_data = N
       scales = "free_y"
     ) +
     labs +
-    ggplot2::ggtitle(paste0(title_text, group_text)) +
+    ggplot2::theme_grey(base_family = "Liberation Sans",
+                        base_size = 9) +
+    ggplot2::ggtitle(paste(title_text, group_text)) +
     ggplot2::theme(
       aspect.ratio = 1,
       legend.position = "right",
@@ -1572,42 +1757,84 @@ boxplot_chart <- function(ds, violin, show_points, log_project_y, title_data = N
     p <- p + ggplot2::scale_y_continuous(trans = pseudo_log_projection(base = 10))
   }
 
-  return(p)
+  g <- ggiraph::girafe(
+    ggobj = p,
+    width_svg = width_svg,
+    height_svg = height_svg,
+    options = list(
+      ggiraph::opts_sizing(rescale = FALSE),
+      ggiraph::opts_hover(
+        css = ggiraph::girafe_css(
+          "stroke-width: 2px;",
+          point = "stroke: blue; stroke-width: 1px;"
+        )
+      ),
+      ggiraph::opts_selection(
+        type = "multiple",
+        css = ggiraph::girafe_css(
+          "stroke-width: 2px;",
+          point = "stroke: blue; stroke-width: 1px;"
+        ),
+        selected = selected_data_ids),
+      ggiraph::opts_toolbar(hidden = c("lasso_select", "lasso_deselect")),
+      ggiraph::opts_tooltip(css = "border:none; padding:0px;"),
+      ggiraph::opts_zoom(min = 0.5, max = 5)
+    )
+  )
+
+  return(g)
 }
 
-#' Subsets a data.frame based on the values of a one-rowed data.frame
+#' Further subset a data frame from data_subset() based on a boxplot or subject selection
 #'
-#' It subsets `ds` based on the values of `f_ds`.
+#' @param ds `[data.frame]` A data frame from data_subset().
+#' @param sel `[character(1)]` A boxplot or subject selection.
+#' @param create_sbj_link `[logical(1)]` Should a subject link be created?
+#' @param sel_sbj_id `[character(1)]` A namespaced selected subject identifier.
 #'
-#' @param ds `data.frame()`
-#'
-#' data.frame to be subset
-#'
-#' @param f_ds `data.frame()`
-#'
-#' one-rowed data.frame
-#'
-#' @return `data.frame()`
-#'
-#' The subset dataset
-#'
-#' @details
-#'
-#' No check no names of data.frames is performed (e.g.: names in `f_ds` are names in `ds`)
-#'
+#' @return `[data.frame]` A subsetted data frame.
 #'
 #' @keywords boxplot, internal
-bp_listings_table <- function(ds, f_ds) {
-  # Control the trivial case in which f_ds has no rows
-  # Otherwise the map_chr throws an error as entries are character(0)
-  if (nrow(f_ds) == 0) {
-    mask <- rep(FALSE, nrow(ds))
+bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
+  ds_names <- names(ds)
+  ds_subset <- ds
+
+  # Get the parts of the selection
+  sel_parts <- strsplit(sel, "||", fixed = TRUE)[[1]]
+
+  if (sel_parts[1] == "BOX") {
+    # Case 1: Selection of boxplot ("BOX||<param>||<x-axis-val>||...")
+
+    # Drop the leading "BOX" string from the selected parts
+    sel_parts <- sel_parts[-1]
+
+    subset_cols <- c(CNT$PAR, CNT$VIS, CNT$MAIN_GROUP, CNT$SUB_GROUP, CNT$PAGE_GROUP) |>
+      intersect(ds_names)
+
+    for (i in seq_along(subset_cols)) {
+      ds_subset <- dplyr::filter(ds_subset, .data[[subset_cols[i]]] == sel_parts[i])
+    }
+
   } else {
-    click_list <- purrr::map_chr(f_ds, ~ as.character(.x))
-    click_list <- click_list[!names(f_ds) %in% (c(CNT$SBJ, CNT$VAL, CNT$MAIN_GROUP))]
-    mask <- equal_and_mask_from_vec(ds, click_list)
+    # Case 2: Selection of individual point ("<subject-id>")
+    ds_subset <- dplyr::filter(ds_subset, .data[[CNT$SBJ]] %in% sel)
   }
-  ds[mask, ]
+
+  # Style subject column as link
+  if (create_sbj_link) {
+    ds_subset[[CNT$SBJ]] <- sprintf(
+      paste(
+        "<a title=\"Click for subject details\" href=\"\"",
+        "onclick=\"Shiny.setInputValue('%s', '%s', {priority:'event'}); return false;\">%s</a>"
+      ),
+      sel_sbj_id,
+      ds_subset[[CNT$SBJ]],
+      ds_subset[[CNT$SBJ]]
+    )
+    ds_subset <- set_lbl(ds_subset, CNT$SBJ, get_lbl_robust(ds, CNT$SBJ))
+  }
+
+  ds_subset
 }
 
 #' Counts the number of rows grouped by all variables except ``r CNT$SBJ`` and ``r CNT$VAL``
@@ -1616,15 +1843,11 @@ bp_listings_table <- function(ds, f_ds) {
 #' - Throws an error if the Count column is present
 #' - The function returns a data frame with the counts for each group.
 #'
-#' @param ds `data.frame()`
-#'   A data frame to count the rows over.
+#' @param ds `[data.frame()]` A data frame to count the rows over.
 #'
-#' @return `data.frame()`
-#'   A data frame with the counts for each group.
+#' @return `[data.frame()]` A data frame with the counts for each group.
 #'
 #' @keywords boxplot, internal
-#'
-#'
 bp_count_table <- function(ds) {
   count_by <- setdiff(names(ds), c(CNT$SBJ, CNT$VAL))
   # If a variable in the original dataset has the name Count a conflict may appear
@@ -1641,15 +1864,10 @@ bp_count_table <- function(ds) {
 #' - The summary statistics include `N`, `Mean`, `Median`, `SD`, `Min`, `Q1`, `Median`, `Q3`, `Max` and `NA Values`.
 #' - `NA` values are ignored when calculating stats
 #'
-#' @param ds `data.frame()`
-#'   A data frame to perform the summary over.
+#' @param ds `[data.frame()]` A data frame to perform the summary over.
+#' @param quantile_type `[integer(1)]` Quantile algorithm type (an integer between 1 and 9).
 #'
-#' @param quantile_type `[integer(1)]`
-#'
-#' Quantile algorithm type (an integer between 1 and 9).
-#'
-#' @return `data.frame()`
-#'   A data frame with the summary statistics.
+#' @return `[data.frame()]` A data frame with the summary statistics.
 #'
 #' @keywords internal
 bp_summary_table <- function(ds, quantile_type) {
@@ -1684,15 +1902,12 @@ bp_summary_table <- function(ds, quantile_type) {
 #'
 #' If no or a single data point for a group is present for a given group `NA` values are returned
 #'
-#' @param ds  `data.frame()`
-#'   A data frame to be analyzed.
+#' @param ds `[data.frame()]` A data frame to be analyzed.
 #'
-#' @return  `data.frame()`
-#'   A data frame with the test results.
-#' The returned data frame will have one row for each pairwise comparison and group, and three additional columns
-#' `Test`, `Comparison`, and `P Value`.
+#' @return `[data.frame()]` A data frame with the test results. The returned data frame will have one row for each
+#' pairwise comparison and group, and three additional columns `Test`, `Comparison`, and `P Value`.
+#'
 #' @keywords internal
-
 bp_significance_table <- function(ds) {
   checkmate::assert_subset(CNT$MAIN_GROUP, names(ds))
 
@@ -1754,49 +1969,30 @@ bp_significance_table <- function(ds) {
 #'
 #' @name boxplot_composed
 #' @keywords internal
-#'
 NULL
 
 #' @rdname boxplot_composed
 #' @inheritParams boxplot_chart
-bp_get_boxplot_output <- function(ds, violin, show_points, log_project_y, title_data) {
-  boxplot_chart(ds, violin, show_points, log_project_y, title_data)
+bp_get_boxplot_output <- function(ds, violin, show_points, log_project_y, title_data,
+                                  width_svg, height_svg, selected_data_ids) {
+  boxplot_chart(ds, violin, show_points, log_project_y, title_data,
+                width_svg, height_svg, selected_data_ids)
 }
 
 #' @rdname boxplot_composed
-#' @inheritParams bp_listings_table
-#'
-bp_get_listings_output <- function(ds, closest_point) {
-  bp_listings_table(ds, closest_point) |>
-    DT::datatable(colnames = as.character(get_lbls_robust(ds)))
-}
-
-#' @rdname boxplot_composed
-#' @inheritParams bp_listings_table
-#' @param input_id Shiny ID for the single listing button
-bp_get_single_listings_output <- function(ds, closest_point, input_id) {
-  buttons <- purrr::map(closest_point[[CNT$SBJ]], function(sbj) {
-    as.character(shiny::tags[["button"]](
-      class = "",
-      shiny::icon("address-card"),
-      onclick = sprintf(
-        "Shiny.setInputValue('%s', %s, {priority:'event'});", input_id, js_string_literal(sbj)
-      )
-    ))
-  })
-
-  closest_point[["View Details"]] <- buttons
-  closest_point <- possibly_set_lbls(closest_point, get_lbls_robust(ds))
-  closest_point <- DT::datatable(
-    closest_point,
-    colnames = as.character(get_lbls_robust(closest_point)),
-    escape = TRUE
+#' @param ds `[data.frame()]` A data.frame to be listed.
+bp_get_listings_output <- function(ds) {
+  DT::datatable(
+    ds,
+    colnames = as.character(get_lbls_robust(ds)),
+    selection = "none",
+    rownames = FALSE,
+    escape = FALSE
   )
 }
 
 #' @rdname boxplot_composed
 #' @inheritParams bp_count_table
-#'
 bp_get_count_output <- function(ds) {
   labels <- c(get_lbls_robust(ds))
   count_table <- bp_count_table(ds) |>
@@ -1828,89 +2024,4 @@ bp_get_significance_output <- function(ds) {
   significance <- possibly_set_lbls(significance, get_lbls_robust(ds))
   significance <- DT::datatable(significance, colnames = as.character(get_lbls_robust(significance)))
   significance <- DT::formatRound(significance, c("P Value"), digits = 2)
-}
-
-# Clicking helpers
-
-#' Clicking helpers
-#'
-#' @description
-#'
-#' The boxplot requires several helpers to manage the clicks. The main function is `bp_get_closest_gen_click`, and the
-#' other two are specific calls for `click` and `double_click` events.
-#'
-#' ## bp_get_closest_gen_click
-#'
-#' This function takes a dataset and a general click and returns the closest row to the click. It uses the
-#' [shiny::nearPoints]. [shiny::nearpoints] function is not particularly well-behaved in two cases:
-#'
-#' - The ggplot does contain several facet levels
-#' Solved by:
-#' Prefiltering `ds` manually so it only contains the rows corresponding to the clicked facet
-#'
-#' - The aesthetic has been defined using the `.data` pronoun to overcome NSE used in [ggplot2::ggplot]
-#' Solved by:
-#' Stripping `.data` pronouns before passing them into [shiny::nearPoints]
-#'
-#' ## Specific calls:
-#'
-#' After a click is made and a table shown, when the dataset changes, the app reaches this function in an invalid state
-#' where `ds` contains the new dataset and `click` contains the click from the previous dataset. This usually provokes
-#' that a 0-row dataset is returned.
-#'
-#' @param ds `data.frame()`
-#'
-#' A data frame containing the data to be filtered.
-#'
-#' @param click `list()`
-#'
-#' A list containing the click information as received from the `Shiny` input
-#'
-#' @return `data.frame`
-#'
-#' A data frame containing the closest row in `ds` to the click.
-#' @keywords internal
-bp_get_closest_gen_click <- function(ds, click) {
-  # Prefilter ds using panelvars
-  var <- click[["mapping"]][startsWith(names(click[["mapping"]]), "panelvar")]
-  val <- click[names(var)]
-  names(val) <- strip_data_pronoun(var)
-
-  mask <- equal_and_mask_from_vec(ds = ds, fl = val)
-  ds <- ds[mask, ]
-
-  cp <- shiny::nearPoints(
-    ds,
-    coordinfo = click,
-    maxpoints = 1,
-    threshold = Inf,
-    xvar = strip_data_pronoun(click[["mapping"]][["x"]]),
-    yvar = strip_data_pronoun(click[["mapping"]][["y"]]),
-    panelvar1 = strip_data_pronoun(click[["mapping"]][["panelvar1"]]),
-    panelvar2 = strip_data_pronoun(click[["mapping"]][["panelvar2"]])
-  )
-
-  cp
-}
-
-#' @rdname bp_get_closest_gen_click
-bp_get_closest_single_click <- function(ds, click) {
-  shiny::validate(
-    shiny::need(
-      !is.null(click),
-      BP$MSG$VALIDATE$CLICK_LISTING
-    )
-  )
-  bp_get_closest_gen_click(ds, click)
-}
-
-#' @rdname bp_get_closest_gen_click
-bp_get_closest_double_click <- function(ds, click) {
-  shiny::validate(
-    shiny::need(
-      !is.null(click),
-      BP$MSG$VALIDATE$CLICK_DLISTING
-    )
-  )
-  bp_get_closest_gen_click(ds, click)
 }

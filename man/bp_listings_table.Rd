@@ -2,29 +2,24 @@
 % Please edit documentation in R/mod_boxplot.R
 \name{bp_listings_table}
 \alias{bp_listings_table}
-\title{Subsets a data.frame based on the values of a one-rowed data.frame}
+\title{Further subset a data frame from data_subset() based on a boxplot or subject selection}
 \usage{
-bp_listings_table(ds, f_ds)
+bp_listings_table(ds, sel, create_sbj_link, sel_sbj_id)
 }
 \arguments{
-\item{ds}{\code{data.frame()}
+\item{ds}{\verb{[data.frame]} A data frame from data_subset().}
 
-data.frame to be subset}
+\item{sel}{\verb{[character(1)]} A boxplot or subject selection.}
 
-\item{f_ds}{\code{data.frame()}
+\item{create_sbj_link}{\verb{[logical(1)]} Should a subject link be created?}
 
-one-rowed data.frame}
+\item{sel_sbj_id}{\verb{[character(1)]} A namespaced selected subject identifier.}
 }
 \value{
-\code{data.frame()}
-
-The subset dataset
+\verb{[data.frame]} A subsetted data frame.
 }
 \description{
-It subsets \code{ds} based on the values of \code{f_ds}.
-}
-\details{
-No check no names of data.frames is performed (e.g.: names in \code{f_ds} are names in \code{ds})
+Further subset a data frame from data_subset() based on a boxplot or subject selection
 }
 \keyword{boxplot,}
 \keyword{internal}
