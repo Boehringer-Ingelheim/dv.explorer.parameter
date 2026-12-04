@@ -148,12 +148,9 @@ boxplot_UI <- function(id, allow_pvalue = TRUE, allow_violin = TRUE) { # nolint
   # Charts and tables ----
 
   chart <- shiny::div(
+    style = "height:70vh",
     gdtools::liberationsansHtmlDependency(),
-    ggiraph::girafeOutput(
-      outputId = ns(BP$ID$CHART),
-      height = "100%"
-    ),
-    style = "height:70vh"
+    ggiraph::girafeOutput(outputId = ns(BP$ID$CHART), width = "100%", height = "100%")
   )
 
   tables <- shiny::tabsetPanel(
@@ -1760,24 +1757,32 @@ boxplot_chart <- function(
     p <- p + ggplot2::scale_y_continuous(trans = pseudo_log_projection(base = 10))
   }
 
-  p <- ggiraph::girafe(
+  g <- ggiraph::girafe(
     ggobj = p,
     width_svg = width_svg,
     height_svg = height_svg,
     options = list(
       ggiraph::opts_sizing(rescale = FALSE),
-      ggiraph::opts_hover(css = "stroke: blue; stroke-width: 1px; fill-opacity: 0.8;"),
-      ggiraph::opts_selection(type = "multiple", css = "stroke: blue; stroke-width: 1px;",
-                              selected = selected_data_ids),
+      ggiraph::opts_hover(
+        css = ggiraph::girafe_css(
+          "stroke-width: 2px;",
+          point = "stroke: blue; stroke-width: 1px;"
+        )
+      ),
+      ggiraph::opts_selection(
+        type = "multiple",
+        css = ggiraph::girafe_css(
+          "stroke-width: 2px;",
+          point = "stroke: blue; stroke-width: 1px;"
+        ),
+        selected = selected_data_ids),
       ggiraph::opts_toolbar(hidden = c("lasso_select", "lasso_deselect")),
       ggiraph::opts_tooltip(css = "border:none; padding:0px;"),
       ggiraph::opts_zoom(min = 0.5, max = 5)
-    ),
-    width = "100%",
-    height = "100%"
+    )
   )
 
-  return(p)
+  return(g)
 }
 
 #' Further subset a data frame from data_subset() based on a boxplot or subject selection
