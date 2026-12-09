@@ -29,5 +29,7 @@ Imports: shiny (>= 1.7.1), dplyr (>= 1.0.7), broom (>= 0.7.9), ggplot2
         dv.manager (>= 3.1.0), ggiraph, gdtools
 Depends: R (>= 4.1.0)
 VignetteBuilder: knitr
-Remotes: boehringer-ingelheim/dv.manager
+Remotes: 
+    boehringer-ingelheim/dv.manager,
+    boehringer-ingelheim/dv.papo
 Config/roxygen2/version: 8.0.0
