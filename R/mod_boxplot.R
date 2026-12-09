@@ -669,7 +669,7 @@ boxplot_server <- function(id,
       l_inputs <- v_input_subset()
       c(
         list(
-          par = paste(l_inputs[[BP$ID$PAR]][["par"]], collapse = ", "),
+          par = get_lbl_robust(v_bm_dataset(), VAR$PAR),
           par_value = get_lbl_robust(v_bm_dataset(), l_inputs[[BP$ID$PAR_VALUE]]),
           x_axis_var = get_lbl_robust(v_bm_dataset(), l_inputs[[BP$ID$X_VAR]])
         ),
@@ -723,10 +723,6 @@ boxplot_server <- function(id,
     output[[BP$ID$CHART]] <- ggiraph::renderGirafe({
       do.call(bp_get_boxplot_output, output_arguments[[BP$ID$CHART]][["arguments"]]())
     })
-
-    # Trigger when subject clicked in listing, with incremental count to
-    # ensure reaction when same subject clicked twice in a row.
-    sbj_trigger <- shiny::reactiveVal(list(sbj = NULL, n = 0L))
 
     # Save last selected subject and box
     selected_sbj <- shiny::reactiveVal(NULL)
@@ -835,14 +831,6 @@ boxplot_server <- function(id,
       do.call(bp_get_listings_output, output_arguments[[BP$ID$TABLE_PT_LISTING]][["arguments"]]())
     })
 
-    # Switch to receiver_id when a subject in listing is clicked
-    if (!is.null(on_sbj_click)) {
-      shiny::observeEvent(input[[BP$ID$SEL_SBJ_ID]], {
-        sbj_trigger(list(sbj = input[[BP$ID$SEL_SBJ_ID]], n = sbj_trigger()$n + 1L))
-        on_sbj_click()
-      })
-    }
-
     # count table
     output_arguments[[BP$ID$TABLE_COUNT]] <- list(arguments = list(), render = NA)
     output_arguments[[BP$ID$TABLE_COUNT]][["arguments"]] <- shiny::reactive(
@@ -949,9 +937,13 @@ boxplot_server <- function(id,
 
     # Shiny module server function - return selected subject ----
 
-    res <- shiny::reactive({
-      sbj_trigger()$sbj
-    })
+    res <- NULL
+    if (!is.null(on_sbj_click)) {
+      res <- shiny::eventReactive(input[[BP$ID$SEL_SBJ_ID]], {
+        on_sbj_click()
+        input[[BP$ID$SEL_SBJ_ID]]
+      })
+    }
 
     return(res)
   }
@@ -1620,19 +1612,20 @@ boxplot_chart <- function(
      paste0(
       "<div style='background-color:", fill_color_map[as.character(ds[[CNT$MAIN_GROUP]])],
       "; color:", text_color_map[as.character(ds[[CNT$MAIN_GROUP]])],
-      "; border:1px solid ", text_color_map[as.character(ds[[CNT$MAIN_GROUP]])]
+      "; border:1px solid ", text_color_map[as.character(ds[[CNT$MAIN_GROUP]])],
+      "; padding:2px;'>"
     )
   } else {
     paste0(
       "<div style='background-color:grey",
       "; color:white",
-      "; border:1px solid white"
+      "; border:1px solid white",
+      "; padding:2px;'>"
     )
   }
 
   pt_tooltip <- paste0(
     tooltip_init,
-    "; padding:2px;'>",
     "Subject: ", ds[[CNT$SBJ]],
     sprintf("<br>%s: %.3f", title_data$par_value, ds[[CNT$VAL]]),
     "<br>(Click to see participant listing)</div>"
@@ -1640,13 +1633,12 @@ boxplot_chart <- function(
 
   bp_tooltip <- paste0(
     tooltip_init,
-    "; padding:2px;'>",
     "Parameter: ", ds[[CNT$PAR]],
     "<br>X-axis value: ", ds[[CNT$VIS]]
   )
 
   if (is_main_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Group: ", ds[[CNT$MAIN_GROUP]])
-  if (is_sub_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Subroup: ", ds[[CNT$SUB_GROUP]])
+  if (is_sub_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Subgroup: ", ds[[CNT$SUB_GROUP]])
   if (is_page_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Page group: ", ds[[CNT$PAGE_GROUP]])
 
   bp_tooltip <- paste0(
