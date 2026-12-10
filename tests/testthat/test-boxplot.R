@@ -326,8 +326,8 @@ test_that("bp_listings_table subsets a data frame based on a selected subject/bo
   sbj <- "3"
   sbj_html <- sprintf(paste(
     "<a title=\"Click for subject details\"",
-    "href=\"\"",
-    "onclick=\"Shiny.setInputValue('id', '%s', {priority:'event'}); return false;\">%s</a>"
+    "href=\"#\"",
+    "onclick=\"Shiny.setInputValue('id', &quot;%s&quot;, {priority:'event'}); return false;\">%s</a>"
   ), sbj, sbj)
 
   pt_actual <- bp_listings_table(df, "3", TRUE, "id")

@@ -1820,6 +1820,7 @@ bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
     sbj_raw <- as.character(ds_subset[[CNT$SBJ]])
     sbj_js_lit <- vapply(sbj_raw, js_string_literal, character(1), USE.NAMES = FALSE)
     sbj_attr_js <- htmltools::htmlEscape(sbj_js_lit, attribute = TRUE)
+    sbj_html <- sanitize_girafe_attr(sbj_raw)
 
     ds_subset[[CNT$SBJ]] <- sprintf(
       paste(
@@ -1828,7 +1829,7 @@ bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
       ),
       sel_sbj_id,
       sbj_attr_js,
-      sanitize_girafe_attr(ds_subset[[CNT$SBJ]])
+      sbj_html
     )
     ds_subset <- set_lbl(ds_subset, CNT$SBJ, get_lbl_robust(ds, CNT$SBJ))
   }
