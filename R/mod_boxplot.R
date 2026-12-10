@@ -1580,6 +1580,9 @@ boxplot_chart <- function(
 
   # Tooltip preparation ----
 
+  # Sanitize subject id so it does not cause issue in girafe tooltip and data_id
+  ds[[".sbj"]] <- sanitize_girafe_attr(ds[[CNT$SBJ]])
+
   if (is_main_grouped) {
 
     # Create a color vector named with the arms based on the default ggplot2 hex colors
@@ -1626,7 +1629,7 @@ boxplot_chart <- function(
 
   pt_tooltip <- paste0(
     tooltip_init,
-    "Subject: ", ds[[CNT$SBJ]],
+    "Subject: ", ds[[".sbj"]],
     sprintf("<br>%s: %.3f", title_data$par_value, ds[[CNT$VAL]]),
     "<br>(Click to see participant listing)</div>"
   )
@@ -1694,7 +1697,7 @@ boxplot_chart <- function(
     if (is_main_grouped) {
       points_aes <- ggplot2::aes(
         tooltip = pt_tooltip,
-        data_id = .data[[CNT$SBJ]],
+        data_id = .data[[".sbj"]],
         group = interaction(.data[[CNT$VIS]], .data[[CNT$MAIN_GROUP]])
       )
       p <- p + ggiraph::geom_point_interactive(
@@ -1705,7 +1708,7 @@ boxplot_chart <- function(
     } else {
       points_aes <- ggplot2::aes(
         tooltip = pt_tooltip,
-        data_id = .data[[CNT$SBJ]]
+        data_id = .data[[".sbj"]]
       )
       p <- p + ggiraph::geom_point_interactive(
         points_aes,
@@ -1809,19 +1812,23 @@ bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
 
   } else {
     # Case 2: Selection of individual point ("<subject-id>")
-    ds_subset <- dplyr::filter(ds_subset, .data[[CNT$SBJ]] %in% sel)
+    ds_subset <- dplyr::filter(ds_subset, sanitize_girafe_attr(.data[[CNT$SBJ]]) %in% sel)
   }
 
   # Style subject column as link
   if (create_sbj_link) {
+    sbj_raw <- as.character(ds_subset[[CNT$SBJ]])
+    sbj_js_lit <- vapply(sbj_raw, js_string_literal, character(1), USE.NAMES = FALSE)
+    sbj_attr_js <- htmltools::htmlEscape(sbj_js_lit, attribute = TRUE)
+
     ds_subset[[CNT$SBJ]] <- sprintf(
       paste(
-        "<a title=\"Click for subject details\" href=\"\"",
-        "onclick=\"Shiny.setInputValue('%s', '%s', {priority:'event'}); return false;\">%s</a>"
+        "<a title=\"Click for subject details\" href=\"#\"",
+        "onclick=\"Shiny.setInputValue('%s', %s, {priority:'event'}); return false;\">%s</a>"
       ),
       sel_sbj_id,
-      ds_subset[[CNT$SBJ]],
-      ds_subset[[CNT$SBJ]]
+      sbj_attr_js,
+      sanitize_girafe_attr(ds_subset[[CNT$SBJ]])
     )
     ds_subset <- set_lbl(ds_subset, CNT$SBJ, get_lbl_robust(ds, CNT$SBJ))
   }
