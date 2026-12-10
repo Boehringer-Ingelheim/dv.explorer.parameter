@@ -1636,8 +1636,8 @@ boxplot_chart <- function(
 
   bp_tooltip <- paste0(
     tooltip_init,
-    "Parameter: ", ds[[CNT$PAR]],
-    "<br>X-axis value: ", ds[[CNT$VIS]]
+    "Parameter: ", sanitize_girafe_attr(ds[[CNT$PAR]]),
+    "<br>X-axis value: ", sanitize_girafe_attr(ds[[CNT$VIS]])
   )
 
   if (is_main_grouped) bp_tooltip <- paste0(bp_tooltip, "<br>Group: ", ds[[CNT$MAIN_GROUP]])
@@ -1663,7 +1663,7 @@ boxplot_chart <- function(
   if (is_main_grouped) boxplot_data_id <- paste0(boxplot_data_id, "||", ds[[CNT$MAIN_GROUP]])
   if (is_sub_grouped) boxplot_data_id <- paste0(boxplot_data_id, "||", ds[[CNT$SUB_GROUP]])
   if (is_page_grouped) boxplot_data_id <- paste0(boxplot_data_id, "||", ds[[CNT$PAGE_GROUP]])
-  boxplot_aes <- ggplot2::aes(data_id = boxplot_data_id,
+  boxplot_aes <- ggplot2::aes(data_id = sanitize_girafe_attr(boxplot_data_id),
                               tooltip = bp_tooltip)
   if (violin) {
     p <- p +
@@ -1807,7 +1807,7 @@ bp_listings_table <- function(ds, sel, create_sbj_link, sel_sbj_id) {
       intersect(ds_names)
 
     for (i in seq_along(subset_cols)) {
-      ds_subset <- dplyr::filter(ds_subset, .data[[subset_cols[i]]] == sel_parts[i])
+      ds_subset <- dplyr::filter(ds_subset, sanitize_girafe_attr(.data[[subset_cols[i]]]) == sel_parts[i])
     }
 
   } else {
