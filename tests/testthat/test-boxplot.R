@@ -345,6 +345,26 @@ test_that("bp_listings_table subsets a data frame based on a selected subject/bo
   expect_equal(bp_actual, bp_expected)
 })
 
+test_that("bp_listings_table generates valid JS for selected subject ID containing quotes and backslashes", {
+  sbj <- "SubjectWith'\\x"
+
+  df <- data.frame(row.names = seq(1))
+  df[[CNT$SBJ]] <- sbj
+  df[[CNT$VAL]] <- 1
+
+  js_sbj_escaped <- htmltools::htmlEscape("\"SubjectWith'\\\\x\"", attribute = TRUE)
+
+  # Subject ID is already sanitized within the girafe data id
+  js_actual <- bp_listings_table(df, sanitize_girafe_attr(sbj), TRUE, "id")[[CNT$SBJ]]
+  js_expected <- sprintf(paste(
+    "<a title=\"Click for subject details\"",
+    "href=\"#\"",
+    "onclick=\"Shiny.setInputValue('id', %s, {priority:'event'}); return false;\">%s</a>"
+  ), js_sbj_escaped, sanitize_girafe_attr(sbj))
+
+  expect_equal(js_actual, js_expected, ignore_attr = TRUE)
+})
+
 # bp_count_table ----
 
 test_that("bp_count_table counts the number of rows grouped by all variables except CNT$SBJ and CNT$VAL", {
