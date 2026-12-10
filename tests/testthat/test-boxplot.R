@@ -272,63 +272,97 @@ local({
   df[[CNT$VAL]] <- seq_len(nrow(df))
 
   test_that("boxplot_chart produces a boxplot", {
-    vdiffr::expect_doppelganger(
-      "boxplot",
-      boxplot_chart(df, FALSE, FALSE, FALSE)
-    )
+    bp <- boxplot_chart(df, FALSE, FALSE, FALSE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "boxplot.svg")
   })
 
   test_that("boxplot_chart produces a violinplot", {
-    vdiffr::expect_doppelganger(
-      "violin plot",
-      boxplot_chart(df, TRUE, FALSE, FALSE)
-    )
+    bp <- boxplot_chart(df, TRUE, FALSE, FALSE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "violin-plot.svg")
   })
 
   test_that("boxplot_chart produces a boxplot with individual points", {
     set.seed(1)
-    vdiffr::expect_doppelganger(
-      "boxplot individual points",
-      boxplot_chart(df, FALSE, TRUE, FALSE)
-    )
+    bp <- boxplot_chart(df, FALSE, TRUE, FALSE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "boxplot-individual-points.svg")
   })
 
   test_that("boxplot_chart produces a boxplot with a log-projected Y axis", {
     set.seed(1)
-    vdiffr::expect_doppelganger(
-      "boxplot Y-axis log projection",
-      boxplot_chart(df, FALSE, FALSE, TRUE)
-    )
+    bp <- boxplot_chart(df, FALSE, FALSE, TRUE)
+
+    tmp_svg <- withr::local_tempfile(fileext = ".svg")
+    writeLines(bp$x$html, tmp_svg)
+
+    testthat::expect_snapshot_file(tmp_svg, name = "boxplot-y-axis-log-projection.svg")
   })
 })
 
-# bp_listings table ----
+# bp_listings_table ----
 
 # Most of the functionality in this element is provided by equal_and_mask_from_vec
 # Should the tests be focused here or in the low level implementation?
 
-test_that("bp_listings_table subsets a data frame based on the values of a one-rowed data frame", {
-  # Done on tibbles otherwise it complains about row names
-  df <- tibble::tibble(A = c(1, 2, 3), B = c(4, 5, 6), C = c(7, 8, 9))
-  f_df <- tibble::tibble(A = 2, B = 5, C = 8)
-  expected_output <- tibble::tibble(A = 2, B = 5, C = 8)
-  actual_output <- bp_listings_table(df, f_df)
-  expect_equal(actual_output, expected_output)
+test_that("bp_listings_table subsets a data frame based on a selected subject/boxplot", {
+  df <- data.frame(row.names = 1:20)
+  df[[CNT$SBJ]] <- as.character(c(1, 1, 2, 2, 3, 3, 4, 4, 5, 5))
+  df[[CNT$CAT]] <- "CHEMISTRY"
+  df[[CNT$PAR]] <- c(rep("ALT", 10), rep("AST", 10))
+  df[[CNT$VIS]] <- c("V1", "V2")
+  df[[CNT$MAIN_GROUP]] <- "A"
+
+  sbj <- "3"
+  sbj_html <- sprintf(paste(
+    "<a title=\"Click for subject details\"",
+    "href=\"#\"",
+    "onclick=\"Shiny.setInputValue('id', &quot;%s&quot;, {priority:'event'}); return false;\">%s</a>"
+  ), sbj, sbj)
+
+  pt_actual <- bp_listings_table(df, "3", TRUE, "id")
+  pt_expected <- df |>
+    dplyr::filter(.data[[CNT$SBJ]] == "3") |>
+    dplyr::mutate(!!CNT$SBJ := .env$sbj_html) |>
+    set_lbl(CNT$SBJ, get_lbl_robust(df, CNT$SBJ))
+  expect_equal(pt_actual, pt_expected)
+
+  bp_actual <- bp_listings_table(df, "BOX||AST||V2||A", FALSE, NULL)
+  bp_expected <- df |>
+    dplyr::filter(.data[[CNT$PAR]] == "AST") |>
+    dplyr::filter(.data[[CNT$VIS]] == "V2") |>
+    dplyr::filter(.data[[CNT$MAIN_GROUP]] == "A")
+  expect_equal(bp_actual, bp_expected)
 })
 
-# bp_get_single_listings_output ----
+test_that("bp_listings_table generates valid JS for selected subject ID containing quotes and backslashes", {
+  sbj <- "SubjectWith'\\x"
 
-test_that("bp_get_single_listings_output 'View Details' buttons pass subject IDs containing quotes and backslashes as valid JS strings", {
   df <- data.frame(row.names = seq(1))
-  df[[CNT$SBJ]] <- "SubjectWith'\\x"
+  df[[CNT$SBJ]] <- sbj
   df[[CNT$VAL]] <- 1
 
-  actual_output <- bp_get_single_listings_output(ds = df, closest_point = df, input_id = "target")
-  buttons <- unlist(actual_output[["x"]][["data"]][["View Details"]])
+  js_sbj_escaped <- htmltools::htmlEscape("\"SubjectWith'\\\\x\"", attribute = TRUE)
 
-  # JS string literal "SubjectWith'\\x", HTML-escaped inside the onclick attribute
-  expected_subject_id <- htmltools::htmlEscape("\"SubjectWith'\\\\x\"", attribute = TRUE)
-  expect_match(buttons[[1]], expected_subject_id, fixed = TRUE)
+  # Subject ID is already sanitized within the girafe data id
+  js_actual <- bp_listings_table(df, sanitize_girafe_attr(sbj), TRUE, "id")[[CNT$SBJ]]
+  js_expected <- sprintf(paste(
+    "<a title=\"Click for subject details\"",
+    "href=\"#\"",
+    "onclick=\"Shiny.setInputValue('id', %s, {priority:'event'}); return false;\">%s</a>"
+  ), js_sbj_escaped, sanitize_girafe_attr(sbj))
+
+  expect_equal(js_actual, js_expected, ignore_attr = TRUE)
 })
 
 # bp_count_table ----
@@ -425,17 +459,3 @@ test_that("bp_significance_table calculate t.tests correctly", {
 
   expect_equal(actual_output, expected_output)
 })
-
-# bp_get_closest_gen_click ----
-
-# test_that("bp_get_closest_gen_click", {
-#   skip("Not thouroughly tested as it is yet to be decided if ggplot will be used")
-# })
-
-# test_that("bp_get_closest_single_click", {
-#   skip("Not thouroughly tested as it is yet to be decided if ggplot will be used")
-# })
-
-# test_that("bp_get_closest_double_click", {
-#   skip("Not thouroughly tested as it is yet to be decided if ggplot will be used")
-# })

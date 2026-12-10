@@ -24,20 +24,11 @@ ID <- poc(
     CHART = tns(BP$ID$CHART),
     TABPANEL = tns(BP$ID$TAB_TABLES),
     TABLES = poc(
-      SINGLE = tns(BP$ID$TABLE_SINGLE_LISTING) %>% structure(tab = BP$MSG$LABEL$TABLE_LISTING),
-      LISTING = tns(BP$ID$TABLE_LISTING) %>% structure(tab = BP$MSG$LABEL$TABLE_LISTING),
-      COUNT = tns(BP$ID$TABLE_COUNT) %>%
-        structure(
-          tab = BP$MSG$LABEL$TABLE_COUNT
-        ),
-      SUMMARY = tns(BP$ID$TABLE_SUMMARY) %>%
-        structure(
-          tab = BP$MSG$LABEL$TABLE_SUMMARY
-        ),
-      SIGNIF = tns(BP$ID$TABLE_SIGNIFICANCE) %>%
-        structure(
-          tab = BP$MSG$LABEL$TABLE_SIGNIFICANCE
-        )
+      BP_LISTING = tns(BP$ID$TABLE_BP_LISTING) |> structure(tab = BP$MSG$LABEL$TABLE_BP_LISTING),
+      PT_LISTING = tns(BP$ID$TABLE_PT_LISTING) |> structure(tab = BP$MSG$LABEL$TABLE_PT_LISTING),
+      COUNT = tns(BP$ID$TABLE_COUNT) |> structure(tab = BP$MSG$LABEL$TABLE_COUNT),
+      SUMMARY = tns(BP$ID$TABLE_SUMMARY) |> structure(tab = BP$MSG$LABEL$TABLE_SUMMARY),
+      SIGNIF = tns(BP$ID$TABLE_SIGNIFICANCE) |> structure(tab = BP$MSG$LABEL$TABLE_SIGNIFICANCE)
     )
   )
 )
@@ -79,31 +70,26 @@ local({
   app$wait_for_idle()
 
   # set clicks
-  click <- readRDS(testthat::test_path("app", "data", "bp_click.rds"))
+  bp_selected <- "BOX||PARAM23||VISIT3||B||B||B"
+  pt_selected <- "7"
+  sel_input_id <- paste0(ID$OUTPUT$CHART, "_selected")
 
-  # single click
-  local({
-    i <- 0
-    table <- NULL
-    while (length(table) != 1 && i < 10) {
-      app$set_inputs("not_ebas-click" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
-      app$wait_for_idle()
-      table <- app$get_value(output = ID$OUTPUT$TABLES$LISTING)
-      i <- i + 1
-    }
-  })
+  # boxplot click
+  app$set_inputs(
+    !!!rlang::list2(!!sel_input_id := bp_selected),
+    allow_no_input_binding_ = TRUE,
+    wait_ = FALSE
+  )
+  app$wait_for_value(input = sel_input_id, ignore = list(NULL))
+  app$wait_for_idle()
 
-  # double click
-  local({
-    i <- 0
-    table <- NULL
-    while (length(table) != 1 && i < 10) {
-      app$set_inputs("not_ebas-dclick" = click, allow_no_input_binding_ = TRUE, wait_ = FALSE)
-      app$wait_for_idle()
-      table <- app$get_value(output = ID$OUTPUT$TABLES$SINGLE)
-      i <- i + 1
-    }
-  })
+  # individual point click (after boxplot click)
+  app$set_inputs(
+    !!!rlang::list2(!!sel_input_id := c(bp_selected, pt_selected)),
+    allow_no_input_binding_ = TRUE,
+    wait_ = FALSE
+  )
+  app$wait_for_value(input = sel_input_id, ignore = list(NULL, bp_selected))
 
   exported_test_values <- app$get_value(export = "not_ebas-output_arguments")
 
@@ -134,10 +120,18 @@ local({
       # Ignoring title_data on purpose it should be tested somewhere else
       exported <- shiny::isolate(exported_test_values[[BP$ID$CHART]][["arguments"]]())
       exported[["title_data"]] <- NULL
+      exported[["width_svg"]] <- NULL
+      exported[["height_svg"]] <- NULL
+      exported[["selected_data_ids"]] <- NULL
       expect_identical(exported, expected)
 
-      plot <- app$get_value(output = ID$OUTPUT$CHART)
-      expect_true("src" %in% names(plot))
+      plot <- app$get_value(output = ID$OUTPUT$CHART) |>
+        as.character() |>
+        jsonlite::fromJSON()
+
+      testthat::expect_true(!is.null(plot$x$html))
+      testthat::expect_true(nzchar(plot$x$html))
+      testthat::expect_match(plot$x$html, "<svg")
     }
   )
 
@@ -151,10 +145,10 @@ local({
   # It must be set and checked one after the other.
 
   test_that(
-    "listing table appears according to click" |>
-      vdoc[["add_spec"]](c(specs$boxplot_module$data_listing, specs$boxplot_module$composition)),
+    "selected boxplot listing table appears according to click" |>
+      vdoc[["add_spec"]](c(specs$boxplot_module$selected_boxplot_listing, specs$boxplot_module$composition)),
     {
-      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_LISTING]]$render())[["x"]][["data"]]
+      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_BP_LISTING]]$render())[["x"]][["data"]]
       expect_identical(unique(as.character(listing[[CNT$CAT]])), "PARCAT2")
       expect_identical(unique(as.character(listing[[CNT$PAR]])), "PARAM23")
       expect_identical(unique(as.character(listing[[CNT$MAIN_GROUP]])), "B")
@@ -165,11 +159,11 @@ local({
   )
 
   test_that(
-    "single listing table appears according to double click" |>
-      vdoc[["add_spec"]](c(specs$boxplot_module$single_listing, specs$boxplot_module$composition)),
+    "selected participant listing table appears according to click" |>
+      vdoc[["add_spec"]](c(specs$boxplot_module$selected_participant_listing, specs$boxplot_module$composition)),
     {
-      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_SINGLE_LISTING]]$render())[["x"]][["data"]]
-      expect_identical(unique(as.character(listing[[CNT$SBJ]])), "7")
+      listing <- shiny::isolate(exported_test_values[[BP$ID$TABLE_PT_LISTING]]$render())[["x"]][["data"]]
+      expect_match(unique(as.character(listing[[CNT$SBJ]])), ">7<")
     }
   )
 
@@ -211,27 +205,26 @@ local({
       bookmark_app$wait_for_idle()
       # Remove excluded bookmarks
       excluded <- c(
-        "not_ebas-table_listing_cell_clicked",
-        "not_ebas-table_listing_cells_selected",
-        "not_ebas-table_listing_columns_selected",
-        "not_ebas-table_listing_rows_all",
-        "not_ebas-table_listing_rows_current",
-        "not_ebas-table_listing_search",
-        "not_ebas-table_listing_state",
-        "not_ebas-table_listing_rows_selected",
-        "not_ebas-table_single_listing_cell_clicked",
-        "not_ebas-table_single_listing_cells_selected",
-        "not_ebas-table_single_listing_columns_selected",
-        "not_ebas-table_single_listing_rows_all",
-        "not_ebas-table_single_listing_rows_current",
-        "not_ebas-table_single_listing_search",
-        "not_ebas-table_single_listing_state",
-        "not_ebas-table_single_listing_rows_selected"
+        "not_ebas-chart_selected",
+        "not_ebas-table_bp_listing_cell_clicked",
+        "not_ebas-table_bp_listing_cells_selected",
+        "not_ebas-table_bp_listing_columns_selected",
+        "not_ebas-table_bp_listing_rows_all",
+        "not_ebas-table_bp_listing_rows_current",
+        "not_ebas-table_bp_listing_search",
+        "not_ebas-table_bp_listing_state",
+        "not_ebas-table_bp_listing_rows_selected",
+        "not_ebas-table_pt_listing_cell_clicked",
+        "not_ebas-table_pt_listing_cells_selected",
+        "not_ebas-table_pt_listing_columns_selected",
+        "not_ebas-table_pt_listing_rows_all",
+        "not_ebas-table_pt_listing_rows_current",
+        "not_ebas-table_pt_listing_search",
+        "not_ebas-table_pt_listing_state",
+        "not_ebas-table_pt_listing_rows_selected"
       )
       app_input_values <- app$get_values()[["input"]]
       app_input_values <- app_input_values[!names(app_input_values) %in% excluded]
-      app_input_values["not_ebas-click"] <- list(NULL)
-      app_input_values["not_ebas-dclick"] <- list(NULL)
 
       bmk_input_values <- bookmark_app$get_values()[["input"]]
 

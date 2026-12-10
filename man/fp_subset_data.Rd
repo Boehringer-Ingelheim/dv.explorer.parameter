@@ -35,9 +35,9 @@ Values from \code{vis_col} to be subset}
 
 Columns to be subset and renamed.}
 
-\item{bm_ds, group_ds}{\code{data.frame}
+\item{bm_ds, group_ds}{\verb{[data.frame]}
 
-data frames to be used as inputs in \link{subset_bds_param} and \link{subset_adsl}}
+Data frames to be used as inputs to \code{subset_bds_param()} and \code{subset_adsl()}}
 }
 \description{
 TODO: Update this roxygen description to match the function

@@ -1,3 +1,11 @@
+# dv.explorer.parameter 0.3.4-9002
+
+- boxplot:
+    - Title data display updated to show variable labels rather than names.
+    - Update interactivity to use {ggiraph} for hover-over text, selection and highlighting of boxplots and individual points.
+    - "Data Listing" tab replaced with "Selected Boxplot Listing" tab (all data related to a single selected boxplot) and
+      "Selected Participant Listing" tab (all data for a single subject corresponding to a selected point).
+
 # dv.explorer.parameter 0.3.4-9001
 
 - lineplot: adds `main_group_palette` parameter to assign custom colors to main group values

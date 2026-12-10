@@ -26,8 +26,7 @@ boxplot_server(
   default_main_group = NULL,
   default_sub_group = NULL,
   default_page_group = NULL,
-  on_sbj_click = function(x) {
- }
+  on_sbj_click = function(x) NULL
 )
 }
 \arguments{

@@ -12,7 +12,7 @@ mod <- mod_boxplot(
   default_par = "PARAM11"
 )
 data <- test_data()
-trigger_input_id <- "mod-BOTON"
+trigger_input_id <- "mod-selected_subject_id"
 test_communication_with_papo(mod, data, trigger_input_id,
                              "boxplot_module$jumping_feature",
                              specs$boxplot_module$jumping_feature)

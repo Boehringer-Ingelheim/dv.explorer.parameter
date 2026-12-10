@@ -2,29 +2,36 @@
 % Please edit documentation in R/mod_boxplot.R
 \name{boxplot_chart}
 \alias{boxplot_chart}
-\title{ggplot for a set of faceted boxplots}
+\title{Interactive ggplot/ggirafe for a set of faceted boxplots}
 \usage{
-boxplot_chart(ds, violin, show_points, log_project_y, title_data = NULL)
+boxplot_chart(
+  ds,
+  violin,
+  show_points,
+  log_project_y,
+  title_data = NULL,
+  width_svg = NULL,
+  height_svg = NULL,
+  selected_data_ids = character(0L)
+)
 }
 \arguments{
-\item{ds}{\code{data.frame()}
+\item{ds}{\verb{[data.frame]} A data frame as output by \code{bp_subset_data()}.}
 
-A dataframe as output by \link{bp_subset_data}}
+\item{violin}{\verb{[logical(1)]} Shows a violin plot instead of a boxplot.}
 
-\item{violin}{\code{logical(1)}
+\item{show_points}{\verb{[logical(1)]} Shows individual points in the boxplot chart.}
 
-Shows a violin plot instead of a boxplot}
+\item{title_data}{\verb{[list]} Shows a title summarising parameter values.}
 
-\item{show_points}{\code{logical(1)}
+\item{width_svg}{\verb{[numeric(1)]} The width of the graphics region in inches for defining the aspect ratio of the plot.}
 
-Shows individual points in the boxplot chart}
+\item{height_svg}{\verb{[numeric(1)]} The height of the graphics region in inches for defining the aspect ratio of the plot.}
 
-\item{title_data}{\code{list()}
-
-Shows a title summarising parameter values.}
+\item{selected_data_ids}{\verb{[character(0+)]} The data identifiers for selected elements of the boxplot.}
 }
 \value{
-A ggplot chart
+An interactive ggplot/ggirafe chart.
 }
 \description{
 The chart consists of a faceted set of boxplots for biomarker data

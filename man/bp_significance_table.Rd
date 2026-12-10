@@ -7,14 +7,11 @@
 bp_significance_table(ds)
 }
 \arguments{
-\item{ds}{\code{data.frame()}
-A data frame to be analyzed.}
+\item{ds}{\verb{[data.frame()]} A data frame to be analyzed.}
 }
 \value{
-\code{data.frame()}
-A data frame with the test results.
-The returned data frame will have one row for each pairwise comparison and group, and three additional columns
-\code{Test}, \code{Comparison}, and \verb{P Value}.
+\verb{[data.frame()]} A data frame with the test results. The returned data frame will have one row for each
+pairwise comparison and group, and three additional columns \code{Test}, \code{Comparison}, and \verb{P Value}.
 }
 \description{
 Creates a table of t-test results for pairwise comparisons for the groups defined by \code{main_group}

@@ -1,7 +1,7 @@
 Package: dv.explorer.parameter
 Type: Package
 Title: Parameter exploration modules
-Version: 0.3.4-9001
+Version: 0.3.4-9002
 Authors@R: c(
         person("Boehringer-Ingelheim Pharma GmbH & Co.KG", role = c("cph", "fnd")),
         person(given = "Luis", family = "Moris Fernandez", role = c("aut", "cre"), email = "luis.moris.fernandez@gmail.com"),
@@ -9,12 +9,15 @@ Authors@R: c(
         )
 Description: Parameter exploration modules.
 License: Apache License (>= 2)
+URL: https://boehringer-ingelheim.github.io/dv.explorer.parameter,
+    https://github.com/boehringer-ingelheim/dv.explorer.parameter
+BugReports: https://github.com/boehringer-ingelheim/dv.explorer.parameter/issues
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Suggests: rmarkdown, testthat (>= 3.0.0),
         shinytest2, devtools, vdiffr, rvest, stringr, knitr,
-        safetyData, png, rsvg, withr, vctrs
+        safetyData, png, rsvg, withr, vctrs, dv.papo, pharmaverseadam (>= 0.2.0)
 Config/testthat/edition: 3
 Config/testthat/parallel: false
 Imports: shiny (>= 1.7.1), dplyr (>= 1.0.7), broom (>= 0.7.9), ggplot2
@@ -23,8 +26,10 @@ Imports: shiny (>= 1.7.1), dplyr (>= 1.0.7), broom (>= 0.7.9), ggplot2
         fontawesome, shinyvalidate, htmltools, RColorBrewer, scales,
         shinyWidgets, r2d3, stats, Hmisc, base64enc, viridisLite,
         vegawidget, pROC, gt, utils, precrec, glue, jsonlite,
-        dv.manager (>= 3.1.0)
+        dv.manager (>= 3.1.0), ggiraph, gdtools
 Depends: R (>= 4.1.0)
 VignetteBuilder: knitr
-Remotes: boehringer-ingelheim/dv.manager
+Remotes: 
+    boehringer-ingelheim/dv.manager,
+    boehringer-ingelheim/dv.papo
 Config/roxygen2/version: 8.0.0

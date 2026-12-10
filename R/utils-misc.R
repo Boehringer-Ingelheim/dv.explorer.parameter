@@ -163,7 +163,7 @@ from_shiny_bookmark_value <- function(v) {
 }
 
 # Escaped before including in JS calls, such as
-# sprintf("Shiny.setInputValue(%s, {priority:'event'});",shiny.setInputValue(js_string_literal(""))        
+# sprintf("Shiny.setInputValue(%s, {priority:'event'});",shiny.setInputValue(js_string_literal(""))
 js_string_literal <- function(x) as.character(jsonlite::toJSON(as.character(x), auto_unbox = TRUE))
 
 drop_columns_by_name <- function(df, col_names) {
@@ -222,7 +222,7 @@ prefix_repeat_parameters <- function(dataset, cat_var, par_var) {
   dup_mask <- duplicated(unique_cat_par_combinations[par_var])
   unique_repeat_params <- unique_cat_par_combinations[[par_var]][dup_mask]
   mask <- (dataset[[par_var]] %in% unique_repeat_params)
- 
+
   if (is.factor(dataset[[par_var]])) {
     mask2 <- unique_cat_par_combinations[[par_var]] %in% unique_repeat_params
     repeat_par_rows <- unique_cat_par_combinations[mask2, ]
@@ -235,4 +235,17 @@ prefix_repeat_parameters <- function(dataset, cat_var, par_var) {
 
 is_shiny_test_mode <- function() {
   isTRUE(getOption("shiny.testmode"))
+}
+
+#' Sanitize text so it does not cause issue in girafe tooltip and data_id
+#'
+#' @param x Character vector.
+#' @return Character vector.
+#' @keywords internal
+sanitize_girafe_attr <- function(x) {
+  x <- as.character(x)
+  x[is.na(x)] <- ""
+  x <- htmltools::htmlEscape(x, attribute = TRUE)
+  x <- gsub("\\", "&#92;", x, fixed = TRUE)
+  return(x)
 }

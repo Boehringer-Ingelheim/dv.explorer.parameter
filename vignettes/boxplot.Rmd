@@ -17,12 +17,11 @@ knitr::opts_chunk$set(
 ![](images/bp_chart.png)
 
 This guide provides a detailed overview of the `boxplot` module and its features. It is meant to provide guidance to
-App Creators on creating Apps in DaVinci using the `boxplot` module.
-Walk-throughs for sample app creation using the module are also included
-to demonstrate the various module specific features.
+App Creators on creating Apps in DaVinci using the `boxplot` module. Walk-throughs for sample app creation using the
+module are also included to demonstrate the various module specific features.
 
 The `boxplot` module makes it possible to visualize a boxplot chart of parameters, and several tables with
-population listings, summary statistics and between group stat comparisons.
+data listings, summary statistics and between-group stat comparisons.
 
 
 
@@ -31,56 +30,57 @@ population listings, summary statistics and between group stat comparisons.
 
 # Features
 
-`boxplot` features the following plot and tables:
+`boxplot` features the following plots and tables:
 
--   A set of boxplot/violin charts with different custom groupings and optionally showing the individual data points.
-    The violin plot option can be restricted by the App Creator (see `allow_violin` below).
--   A table showing the population listing of the selected boxplot
--   A table showing the number of subjects per boxplot
--   A table showing the number of subjects per boxplot and addition stats on the parameter value distribution
--   A table containing a set of statistical tests comparing the mean parameter value between groups
+- A set of boxplot/violin charts with different custom groupings and optionally showing the individual data points.
+  The violin plot option can be restricted by the App Creator (see `allow_violin` below).
+- A table showing a data listing for a selected boxplot.
+- A table showing a data listing for the subject corresponding to a selected point.
+- A table showing the number of subjects per boxplot.
+- A table showing the number of subjects per boxplot and addition stats on the parameter value distribution.
+- A table containing a set of statistical tests comparing the mean parameter value between groups.
 
 It supports bookmarking.
 
 # Arguments for the module
 
-`dv.explorer.parameter::mod_boxplot()`
-module uses several arguments with the following being mandatory and
-the rest optional. As part of app creation, the app
-creator should specify the values for these arguments as applicable.
+`dv.explorer.parameter::mod_boxplot()` module uses several arguments with the following being mandatory and
+the rest optional. As part of app creation, the app creator should specify the values for these arguments as applicable.
 
 **Mandatory Arguments**
 
--   `module_id` : A unique identifier of type character for the module
-    in the app.
+- `module_id` : A unique identifier of type character for the module in the app.
 
--   `subjid_var`: A common column across all datasets that uniquely identify subjects. By default: "SUBJID"
+- `subjid_var`: A common column across all datasets that uniquely identify subjects. By default: `"SUBJID"`.
 
--   `bm_dataset_name`: The dataset that contains the continuous parameters. It expects a dataset similar to
-     https://www.cdisc.org/kb/examples/adam-basic-data-structure-bds-using-paramcd-80288192 ,
-     1 record per subject per parameter per analysis visit
+- `bm_dataset_name`: The name of the dataset that contains the continuous parameters. The dataset structure should be
+  similar to this CDISC example,
+  [ADaM Basic Data Structure using PARAMCD](https://www.cdisc.org/kb/examples/adam-basic-data-structure-bds-using-paramcd-80288192),
+  one record per subject per parameter per analysis visit.
 
-    It expects, at least, the columns passed in the arguments,
-    `subjid_var`, `cat_var`, `par_var`, `value_vars` and `x_axis_vars`.    
+  The dataset should contain at least the columns passed in the arguments, `subjid_var`, `cat_var`, `par_var`,
+  `value_vars` and `x_axis_vars`.
 
--  `group_dataset_name`: 
-
-    It expects a dataset with an structure similar to https://www.cdisc.org/kb/examples/adam-subject-level-analysis-adsl-dataset-80283806 , one record per subject
-    It expects to contain, at least, `subjid_var`
+- `group_dataset_name`: The name of the dataset that contains the subject-level data. The dataset structure should be
+  similar to this CDISC example,
+  [ADaM Subject-level Analysis - ADSL Dataset](https://www.cdisc.org/kb/examples/adam-subject-level-analysis-adsl-dataset-80283806),
+  one record per subject.
+    
+  The dataset should contain at least the columns passed in the argument `subjid_var`.
 
 Refer to `dv.explorer.parameter::mod_boxplot()` for the complete list of arguments and their description.
 
 **Optional Arguments controlling visible features**
 
--   `allow_violin`: If `FALSE` (default: `TRUE`), the violin plot option is removed from the "Other" menu and
-    violin plots cannot be displayed.
+- `allow_violin`: If `FALSE` (default: `TRUE`), the violin plot option is removed from the "Other" menu and
+  violin plots cannot be displayed.
 
--   `allow_pvalue`: If `FALSE` (default: `TRUE`), the "Data Significance" tab, which contains p-values comparing
-    groups, is not displayed.
+- `allow_pvalue`: If `FALSE` (default: `TRUE`), the "Data Significance" tab, which contains p-values comparing
+  groups, is not displayed.
 
 # Input menus
 
-  |  |  
+  |  |
 --|--|--
 ![](images/bp_param_menu.png) | ![](images/bp_group_menu.png) | ![](images/bp_other_menu.png)
 
@@ -90,21 +90,30 @@ A set of menus allows to select a set of parameters, groupings and settings of t
 
 ## Boxplot
 
-This visualizations consists of a facetted boxplot plot based on the set of parameters and grouping variable.
+This visualization consists of a facetted boxplot plot based on the set of parameters and grouping variable.
 
 ![](images/bp_chart.png)
 
 # Tables
 
-## Population listing and single listing
+## Data listing for a selected boxplot
 
-A table containing a listing of the population of a single x-axis value selected by clicking, and a table containing a
-single subject selected by double clicking on an individual data point in the boxplot.
+A table containing a listing of data for a single selected boxplot. The boxplot is selected by clicking on it. The
+displayed columns include the subject identifier, category, parameter, x-axis value, parameter value, and optionally the
+grouping/sub-grouping/page-grouping variable values.
 
-The single subject table contains a drill down button that can be used to obtain more information about the subject.
-This setting requires additional configuration.
+Each of the subject identifiers in the listing is clickable and it allows exploring that participant in an additional
+module, for example `dv.papo`. See [Drill down functionality](#drill-down-functionality) for further details.
 
 ![](images/bp_listing_table.png)
+
+## Data listing for the subject corresponding to a selected point
+
+A table containing a listing of data for a single subject corresponding to a selected point. The point is selected by
+clicking on it when "Show individual points" option has been selected. The displayed columns are the same as those for
+the selected boxplot data listing described above.
+
+![](images/bp_sbj_listing_table.png)
 
 ## Count table
 
@@ -161,5 +170,5 @@ dv.manager::run_app(
 
 # Drill down functionality
 
-This module allows passing the `subject_id` to another module for further drill down when the *View Details* button is
-pressed.
+This module allows passing the `subject_id` to another module for further drill down when a subject identifier in a data
+listing is clicked. The identifier for the receiving module must be specified in the `receiver_id` argument.
