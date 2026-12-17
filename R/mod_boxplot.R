@@ -51,7 +51,7 @@ BP <- poc( # nolint
       SHOW_POINTS_CHECK = "Show individual points",
       Y_PROJECTION_CHECK = "Y-axis logarithmic projection",
       RESIZE_CHECK = "Resize plot to fit width",
-      ZOOM_MULTIPLIER = "Base size reference (inches)",
+      ZOOM_MULTIPLIER = "Zoom multiplier",
       TABLE_BP_LISTING = "Selected Boxplot Listing",
       TABLE_PT_LISTING = "Selected Participant Listing",
       TABLE_COUNT = "Data Count",
@@ -706,6 +706,26 @@ boxplot_server <- function(id,
     # Define the girafe selection input ID
     sel_input_id <- paste0(BP$ID$CHART, "_selected")
 
+    # !!! COMMENT NEEDED HERE
+    ggplot_object <- shiny::reactive({
+      boxplot_ggplot(
+        ds = data_subset(),
+        violin = inputs[[BP$ID$VIOLIN_CHECK]](),
+        show_points = inputs[[BP$ID$SHOW_POINTS_CHECK]](),
+        log_project_y = inputs[[BP$ID$Y_PROJECTION_CHECK]](),
+        title_data = bp_title_data()
+      )
+    })
+
+    # !!! COMMENT NEEDED HERE
+    plot_dim <- shiny::reactive({
+      boxplot_dim(
+        ggobj = ggplot_object(),
+        base_size = 12,
+        zoom_multiplier = inputs[[BP$ID$ZOOM_MULTIPLIER]]()
+      )
+    })
+
     # List of output arguments
     output_arguments <- list()
 
@@ -713,14 +733,19 @@ boxplot_server <- function(id,
     output_arguments[[BP$ID$CHART]] <- list(arguments = list(), render = NA)
     output_arguments[[BP$ID$CHART]][["arguments"]] <- shiny::reactive({
       list(
-        ds = data_subset(),
-        violin = inputs[[BP$ID$VIOLIN_CHECK]](),
-        show_points = inputs[[BP$ID$SHOW_POINTS_CHECK]](),
-        log_project_y = inputs[[BP$ID$Y_PROJECTION_CHECK]](),
+        ggobj = ggplot_object(),
+        width_svg = plot_dim()[["width_svg"]],
+        height_svg = plot_dim()[["height_svg"]],
         rescale = inputs[[BP$ID$RESIZE_CHECK]](),
-        zoom_multiplier = inputs[[BP$ID$ZOOM_MULTIPLIER]](),
-        title_data = bp_title_data(),
         selected_data_ids = shiny::isolate(input[[sel_input_id]])
+        # ds = data_subset(),
+        # violin = inputs[[BP$ID$VIOLIN_CHECK]](),
+        # show_points = inputs[[BP$ID$SHOW_POINTS_CHECK]](),
+        # log_project_y = inputs[[BP$ID$Y_PROJECTION_CHECK]](),
+        # rescale = inputs[[BP$ID$RESIZE_CHECK]](),
+        # zoom_multiplier = inputs[[BP$ID$ZOOM_MULTIPLIER]](),
+        # title_data = bp_title_data(),
+        # selected_data_ids = shiny::isolate(input[[sel_input_id]])
       )
     })
 
@@ -1499,7 +1524,7 @@ bp_subset_data <- function(cat,
 
 # Chart functions
 
-#' Interactive ggplot/ggirafe for a set of faceted boxplots
+#' Create a ggplot object for a set of faceted boxplots
 #'
 #' The chart consists of a faceted set of boxplots for biomarker data
 #'
@@ -1520,24 +1545,21 @@ bp_subset_data <- function(cat,
 #' @param ds `[data.frame]` A data frame as output by `bp_subset_data()`.
 #' @param violin `[logical(1)]` Shows a violin plot instead of a boxplot.
 #' @param show_points `[logical(1)]` Shows individual points in the boxplot chart.
+#' @param log_project_y `[logical(1)]` Y-axis logarithmic projection.
 #' @param title_data `[list]` Shows a title summarising parameter values.
-#' @param selected_data_ids `[character(0+)]` The data identifiers for selected elements of the boxplot.
 #'
 #' @name boxplot_chart
 #'
-#' @return An interactive ggplot/ggirafe chart.
+#' @return A ggplot object with interactive ggirafe features.
 #'
 #' @keywords internal
 #'
-boxplot_chart <- function(
+boxplot_ggplot <- function(
     ds,
-    violin,
-    show_points,
-    log_project_y,
-    rescale,
-    zoom_multiplier,
-    title_data = NULL,
-    selected_data_ids = character(0L)
+    violin = FALSE,
+    show_points = FALSE,
+    log_project_y = FALSE,
+    title_data = NULL
 ) {
 
   is_main_grouped <- CNT$MAIN_GROUP %in% names(ds)
@@ -1760,11 +1782,33 @@ boxplot_chart <- function(
     p <- p + ggplot2::scale_y_continuous(trans = pseudo_log_projection(base = 10))
   }
 
+  return(p)
+}
+
+#' Calculate width and height required for passing to girafe object
+#'
+#' @param ggobj ggplot object to render.
+#' @param base_size Base size of shortest plot dimension in inches.
+#' @param zoom_multiplier Zoom multiplier applied to a base size.
+#'
+#' @return A list of width and height measured in inches.
+#'
+#' @keywords internal
+#'
+boxplot_dim <- function(
+    ggobj,
+    base_size = 12,
+    zoom_multiplier = 1
+) {
+
   # Estimate height and width based on rows and columns in grid
-  built <- ggplot2::ggplot_build(p)
+  built <- ggplot2::ggplot_build(ggobj)
   n_rows <- max(built$layout$layout$ROW)
   n_cols <- max(built$layout$layout$COL)
-  base_size <- 12 * zoom_multiplier
+
+  # Modify base size with zoom multiplier
+  base_size <- base_size * zoom_multiplier
+
   message(sprintf("row=%d col=%d zoom_multiplier=%f base_size=%f", n_rows, n_cols, zoom_multiplier, base_size))
 
   if (n_rows >= n_cols) {
@@ -1778,7 +1822,7 @@ boxplot_chart <- function(
   # Iterate to get accurate height and width
   for (i in 1:3) {
     g <- ggiraph::girafe(
-      ggobj = p,
+      ggobj = ggobj,
       width_svg = width_svg,
       height_svg = height_svg,
       options = list(ggiraph::opts_sizing(rescale = FALSE))
@@ -1817,8 +1861,34 @@ boxplot_chart <- function(
   }
   #message(sprintf(" width_svg=%f height_svg=%f", width_svg, height_svg))
 
+  return(list(
+    width_svg = width_svg,
+    height_svg = height_svg
+  ))
+}
+
+#' Create an interactive girafe object for a set of faceted boxplots
+#'
+#' @param ggobj ggplot object to render.
+#' @param width_svg TBD!!!
+#' @param height_svg TBD!!!
+#' @param rescale Resize plot to fit width.
+#' @param selected_data_ids `[character(0+)]` The data identifiers for selected elements of the boxplot.
+#'
+#' @return An interactive girafe object.
+#'
+#' @keywords internal
+#'
+boxplot_girafe <- function(
+    ggobj,
+    width_svg = NULL,
+    height_svg = NULL,
+    rescale = TRUE,
+    selected_data_ids = character(0L)
+) {
+
   g <- ggiraph::girafe(
-    ggobj = p,
+    ggobj = ggobj,
     width_svg = width_svg,
     height_svg = height_svg,
     options = list(
@@ -2052,25 +2122,37 @@ NULL
 #' @rdname boxplot_composed
 #' @inheritParams boxplot_chart
 bp_get_boxplot_output <- function(
-    ds,
-    violin,
-    show_points,
-    log_project_y,
+    ggobj,
+    width_svg,
+    height_svg,
     rescale,
-    zoom_multiplier,
-    title_data,
     selected_data_ids
+    # ds,
+    # violin,
+    # show_points,
+    # log_project_y,
+    # rescale,
+    # zoom_multiplier,
+    # title_data,
+    # selected_data_ids
 ) {
-  boxplot_chart(
-    ds,
-    violin,
-    show_points,
-    log_project_y,
-    rescale,
-    zoom_multiplier,
-    title_data,
-    selected_data_ids
+  boxplot_girafe(
+    ggobj,
+    width_svg = width_svg,
+    height_svg = height_svg,
+    rescale = rescale,
+    selected_data_ids = selected_data_ids
   )
+  # boxplot_chart(
+  #   ds,
+  #   violin,
+  #   show_points,
+  #   log_project_y,
+  #   rescale,
+  #   zoom_multiplier,
+  #   title_data,
+  #   selected_data_ids
+  # )
 }
 
 #' @rdname boxplot_composed
